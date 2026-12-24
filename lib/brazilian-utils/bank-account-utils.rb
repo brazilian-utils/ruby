@@ -1,4 +1,5 @@
 require_relative 'bank-utils'
+require_relative 'internal'
 
 module BrazilianUtils
   # Utilities for validating Brazilian bank accounts (bank code, agency,
@@ -8,10 +9,6 @@ module BrazilianUtils
   # HSBC/Kirton and Citibank have the check digit rule of the bank; the banks
   # in {STRUCTURE_ONLY_BANKS} publish none and only have their structure
   # checked; any other one goes through a generic modulus 10 / modulus 11.
-  #
-  # @note An account of one of those 9 banks that only passes the generic
-  #   check, or whose digit is a literal `X` or `P`, is still accepted, as it
-  #   was before the rules of the banks were added.
   module BankAccountUtils
     # Digit counts of the agency and of the account of each bank with its own
     # check digit rule.
@@ -32,10 +29,6 @@ module BrazilianUtils
       077 085 102 136 197 208 212 290 318 323 336 380 403 623 655 707 748 756
     ].freeze
 
-    # Banks with a rule that this module only knows by it: they were not in
-    # the bank table when the generic check applied to every bank.
-    STRICT_BANKS = %w[102 197 260 290 323 336 380 399 403 623 655].freeze
-
     SANTANDER_WEIGHTS = [9, 7, 3, 1, 0, 0, 9, 7, 1, 3, 1, 9, 7, 3].freeze
     BANRISUL_WEIGHTS = [3, 2, 4, 7, 6, 5, 4, 3, 2].freeze
     HSBC_WEIGHTS = [8, 9, 2, 3, 4, 5, 6, 7, 8, 9].freeze
@@ -50,7 +43,7 @@ module BrazilianUtils
       0123456789 1576283094 5803796142 8916043527 9453126870 4286573901 2793806415 7046913258
     ].freeze
     VERHOEFF_INVERSE = '0432156789'
-    private_constant :BANK_LENGTHS, :STRICT_BANKS, :SANTANDER_WEIGHTS, :BANRISUL_WEIGHTS, :HSBC_WEIGHTS, :CITIBANK_WEIGHTS,
+    private_constant :BANK_LENGTHS, :SANTANDER_WEIGHTS, :BANRISUL_WEIGHTS, :HSBC_WEIGHTS, :CITIBANK_WEIGHTS,
                      :VERHOEFF_MULTIPLICATION, :VERHOEFF_PERMUTATION, :VERHOEFF_INVERSE
 
     # @private
@@ -67,54 +60,18 @@ module BrazilianUtils
 
     private_class_method :mod10_digit
 
-    # @private
-    def self.mod11_digit(digits)
-      weights = [2, 3, 4, 5, 6, 7, 8, 9]
-      sum = 0
-      digits.reverse.each_char.with_index do |ch, i|
-        sum += ch.to_i * weights[i % weights.length]
-      end
-      rest = 11 - (sum % 11)
-      rest >= 10 ? 0 : rest
-    end
-
-    private_class_method :mod11_digit
-
     # Validates a Brazilian bank account.
     #
+    # The mask of the fields is ignored. The digit is only `X` in Banco do
+    # Brasil and `P` in Bradesco, and only has 2 characters in a bank with no
+    # rule of its own.
+    #
     # @param params [Hash] `:bankCode` (3 digits), `:agency` (1-5 digits),
-    #   `:account` (1-13 digits) and `:digit` (1-2 characters, or the
-    #   literal `X`/`P` used by some banks), all strings.
+    #   `:account` (1-13 digits) and `:digit` (1-2 characters), all strings.
     # @return [Boolean]
     def self.is_valid(params)
-      return false unless params.is_a?(Hash)
-
-      bank_code = params[:bankCode] || params['bankCode']
-      agency = params[:agency] || params['agency']
-      account = params[:account] || params['account']
-      digit = params[:digit] || params['digit']
-
-      return false unless [bank_code, agency, account, digit].all? { |v| v.is_a?(String) }
-      return true if valid_for_bank?(bank_code, agency, account, digit)
-
-      return false if STRICT_BANKS.include?(bank_code)
-      return false unless bank_code.length == 3 && BankUtils.get_by_code(bank_code)
-      return false unless agency.match?(/\A\d{1,5}\z/)
-      return false unless account.match?(/\A\d{1,13}\z/)
-      return false unless digit.match?(/\A[0-9A-Za-z]{1,2}\z/)
-
-      digit_upcase = digit.upcase
-      return true if %w[X P].include?(digit_upcase) && digit.length == 1
-
-      return false unless digit.match?(/\A\d{1,2}\z/)
-
-      if digit.length == 2
-        first_ok = digit[0].to_i == mod10_digit(account)
-        second_ok = digit[1].to_i == mod11_digit(account + digit[0])
-        first_ok && second_ok
-      else
-        digit.to_i == mod10_digit(account) || digit.to_i == mod11_digit(account)
-      end
+      fields = %i[bankCode agency account digit].map { |name| Internal.option(params, name) }
+      fields.all?(String) && valid_for_bank?(*fields)
     end
 
     class << self
@@ -161,7 +118,7 @@ module BrazilianUtils
       sum = cyclic_sum(account)
       [
         first.to_s,
-        mod11_digit(account).to_s,
+        bank_mod11(account, ten: nil),
         (sum % 11 < 2 ? 1 : 11 - sum % 11).to_s,
         "#{first}#{bank_mod11("#{account}#{first}", ten: '0')}"
       ]

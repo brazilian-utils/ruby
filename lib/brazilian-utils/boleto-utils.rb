@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'date'
+require_relative 'internal'
 
 module BrazilianUtils
   module BoletoUtils
@@ -20,6 +21,10 @@ module BrazilianUtils
     private_constant :FATOR_VENCIMENTO_RANGE, :ISPB_PREFIX
     # Every Digitable Line from Boleto has exactly 47 characters
     DIGITABLE_LINE_LENGTH = 47
+
+    COBRANCA_PATTERN = '00000.00000 00000.000000 00000.000000 0 00000000000000'
+    ARRECADACAO_PATTERN = '00000000000-0 00000000000-0 00000000000-0 00000000000-0'
+    private_constant :COBRANCA_PATTERN, :ARRECADACAO_PATTERN
 
     # Positions to convert digitable line to boleto
     DIGITABLE_LINE_TO_BOLETO_CONVERT_POSITIONS = [
@@ -58,16 +63,12 @@ module BrazilianUtils
       # @param digitable_line [String] The digitable line or bar code
       # @return [Boolean] true if valid, false otherwise
       def is_valid(digitable_line)
-        return false unless digitable_line.is_a?(String)
         return true if read_arrecadacao(digitable_line) || valid_barcode?(digitable_line)
 
-        # Extract only numbers from the input
-        digitable_line_numbers = extract_only_numbers(digitable_line)
+        digits = read_digits(digitable_line)
+        return false unless digits&.length == DIGITABLE_LINE_LENGTH && validate_digitable_line_partials(digits)
 
-        return false unless valid_length?(digitable_line_numbers)
-        return false unless validate_digitable_line_partials(digitable_line_numbers)
-
-        validate_mod11_check_digit(digitable_line_numbers)
+        valid_barcode_digits?(parse_digitable_line(digits))
       end
 
       # Alias for is_valid
@@ -80,52 +81,21 @@ module BrazilianUtils
       # @param value [String, Integer]
       # @return [String]
       def parse(value)
-        return '' unless value.is_a?(String) || value.is_a?(Integer)
-
-        digits = value.to_s.gsub(/\D/, '')
-        return '' if digits.empty?
-
-        cap = digits[0] == '8' ? 48 : 47
-        digits[0, cap]
+        digits = Internal.digits(value)
+        digits[0, digits.start_with?('8') ? 48 : DIGITABLE_LINE_LENGTH]
       end
 
-      # @private
-      def apply_mask(digits, group_sizes, separators)
-        chunks = []
-        idx = 0
-        group_sizes.each do |size|
-          break if idx >= digits.length
-
-          chunks << digits[idx, size]
-          idx += size
-        end
-        chunks.each_with_index.map { |c, i| i.zero? ? c : "#{separators[i - 1]}#{c}" }.join
-      end
-
-      # Formats a boleto linha digitável with its printed mask.
+      # Formats a boleto linha digitável with its printed mask, as far as the
+      # digits go.
       #
       # @param value [String, Integer]
       # @param options [Hash] `:pad` left-pads the value with zeros to the
-      #   length of the pattern before masking.
+      #   47 digits of a boleto de cobrança before masking.
       # @return [String]
       def format(value, options = {})
-        digits = value.to_s.gsub(/\D/, '')
-        pad = options[:pad] || options['pad']
-
-        if pad
-          target = digits[0] == '8' ? 48 : 47
-          digits = digits.rjust(target, '0')
-        end
-
-        return '' if digits.empty?
-
-        if digits.length == 48 && digits[0] == '8'
-          digits.chars.each_slice(12).map { |b| b.join }.map do |block|
-            block.length > 11 ? "#{block[0, 11]}-#{block[11]}" : block
-          end.join(' ')
-        else
-          apply_mask(digits, [5, 5, 5, 6, 5, 6, 1, 14], ['.', ' ', '.', ' ', '.', ' ', ' '])
-        end
+        digits = Internal.digits(value)
+        pattern = digits.length == 48 && digits.start_with?('8') ? ARRECADACAO_PATTERN : COBRANCA_PATTERN
+        Internal.mask(digits, pattern, Internal.option(options, :pad))
       end
 
       # Generates a valid random boleto number.
@@ -179,7 +149,7 @@ module BrazilianUtils
         arrecadacao = read_arrecadacao(value)
         return arrecadacao if arrecadacao
 
-        digits = extract_only_numbers(value)
+        digits = Internal.digits(value)
         barcode = digits.length == DIGITABLE_LINE_LENGTH ? parse_digitable_line(digits) : digits
         reference_date = options[:referenceDate] || options['referenceDate'] if options.is_a?(Hash)
         reference_date = reference_date.respond_to?(:to_date) ? reference_date.to_date : Date.today
@@ -214,7 +184,9 @@ module BrazilianUtils
       # @param value [String]
       # @return [String, nil]
       def read_digits(value)
-        value.gsub(/\D/, '') if value.strip.match?(%r{\A\d+(?:[\s.\-/]+\d+)*\z})
+        return nil unless value.is_a?(String)
+
+        Internal.digits(value) if Internal.trim(value).match?(%r{\A\d+(?:[[:space:].\-/]+\d+)*\z})
       end
 
       # Validates the 44-digit bar code of a boleto de cobrança.
@@ -223,10 +195,16 @@ module BrazilianUtils
       # @return [Boolean]
       def valid_barcode?(value)
         digits = read_digits(value)
-        return false unless digits&.length == 44 && digits[0] != '8'
+        digits&.length == 44 && digits[0] != '8' && valid_barcode_digits?(digits)
+      end
+
+      # Checks the currency, which only a bank known by its ISPB may leave out,
+      # and the general check digit.
+      def valid_barcode_digits?(digits)
         return false unless digits[3] == '9' || (digits.start_with?(ISPB_PREFIX) && digits[5, 6] == '000000')
 
-        get_mod11(digits[0, 4] + digits[5..-1]) == digits[4].to_i
+        get_mod11(digits[0, CHECK_DIGIT_MOD11_POSITION] + digits[(CHECK_DIGIT_MOD11_POSITION + 1)..-1]) ==
+          digits[CHECK_DIGIT_MOD11_POSITION].to_i
       end
 
       # Reads a boleto de arrecadação, digitable line or bar code. Its third
@@ -283,24 +261,6 @@ module BrazilianUtils
         barcode.scan(/.{11}/).map { |block| "#{block}#{arrecadacao_digit(block, identifier)}" }.join
       end
 
-      # Extract only numeric characters from a string.
-      #
-      # @param str [String] The input string
-      # @return [String] String containing only numeric characters
-      def extract_only_numbers(str)
-        return '' if str.nil?
-
-        str.gsub(/\D/, '')
-      end
-
-      # Validates the string length.
-      #
-      # @param digitable_line [String] The digitable line to check
-      # @return [Boolean] true if length is exactly 47, false otherwise
-      def valid_length?(digitable_line)
-        digitable_line.length == DIGITABLE_LINE_LENGTH
-      end
-
       # Validates the digitable line partials using mod10.
       #
       # @param digitable_line [String] The digitable line to validate
@@ -340,23 +300,6 @@ module BrazilianUtils
         else
           0
         end
-      end
-
-      # Validates the mod11 check digit.
-      #
-      # @param digitable_line [String] The digitable line to validate
-      # @return [Boolean] true if mod11 check digit is valid, false otherwise
-      def validate_mod11_check_digit(digitable_line)
-        parsed_digitable_line = parse_digitable_line(digitable_line)
-        
-        # Extract the value before and after the check digit position
-        value = parsed_digitable_line[0...CHECK_DIGIT_MOD11_POSITION] +
-                parsed_digitable_line[(CHECK_DIGIT_MOD11_POSITION + 1)..-1]
-        
-        mod11 = get_mod11(value)
-        mod11_value = parsed_digitable_line[CHECK_DIGIT_MOD11_POSITION].to_i
-
-        mod11_value == mod11
       end
 
       # Parse the digitable line by extracting specific positions.

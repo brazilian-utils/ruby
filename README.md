@@ -148,7 +148,7 @@ BrazilianUtils::BankUtils.get_by_ispb('00000000')  # => {code: "001", ispb: "000
 
 # Conta Bancária
 require 'brazilian-utils/bank-account-utils'
-BrazilianUtils::BankAccountUtils.is_valid(bankCode: '001', agency: '1234', account: '123456', digit: 'X')  # => true
+BrazilianUtils::BankAccountUtils.is_valid(bankCode: '001', agency: '1584', account: '00210007', digit: 'X')  # => true
 
 # IBAN
 require 'brazilian-utils/iban-utils'
@@ -515,7 +515,7 @@ BrazilianUtils::BankUtils.get_by_ispb('00000000')  # => {code: "001", ispb: "000
 
 # Bank Account
 require 'brazilian-utils/bank-account-utils'
-BrazilianUtils::BankAccountUtils.is_valid(bankCode: '001', agency: '1234', account: '123456', digit: 'X')  # => true
+BrazilianUtils::BankAccountUtils.is_valid(bankCode: '001', agency: '1584', account: '00210007', digit: 'X')  # => true
 
 # IBAN
 require 'brazilian-utils/iban-utils'
