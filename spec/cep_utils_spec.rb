@@ -297,4 +297,22 @@ describe BrazilianUtils::CEPUtils do
       expect(address.uf).to eq('SP')
     end
   end
+
+  describe 'the options of format_cep' do
+    it 'mask as far as the value goes' do
+      expect(described_class.format_cep('010010', pad: false)).to eq('01001-0')
+    end
+
+    it 'pad with zeros' do
+      expect(described_class.format_cep('1001000', pad: true)).to eq('01001-000')
+      expect(described_class.format_cep('1001000', 'pad' => true)).to eq('01001-000')
+    end
+  end
+
+  describe '.get_state' do
+    it 'returns the state of a CEP without a request' do
+      expect(described_class.get_state('01310-100')).to include(code: 'SP', name: 'São Paulo')
+      expect(described_class.get_state('00000-000')).to be_nil
+    end
+  end
 end

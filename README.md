@@ -274,10 +274,12 @@ require 'brazilian-utils/state-utils'
 BrazilianUtils::StateUtils.get_by_ibge_code('35')
 # => {code: "SP", name: "São Paulo", regionCode: "SE", regionName: "Sudeste", ibgeCode: 35}
 BrazilianUtils::StateUtils.get_timezone('AM')  # => "America/Manaus"
+BrazilianUtils::StateUtils.get_capital('SP')  # => {code: "3550308", name: "São Paulo", stateCode: "SP"}
 
 # Municípios
 require 'brazilian-utils/municipality-utils'
 BrazilianUtils::MunicipalityUtils.get_by_code('3550308')  # => {code: "3550308", name: "São Paulo", stateCode: "SP"}
+BrazilianUtils::MunicipalityUtils.get_code_by_name(municipalityName: 'sao paulo', stateCode: 'SP')  # => "3550308"
 BrazilianUtils::MunicipalityUtils.list('DF')  # => [{code: "5300108", name: "Brasília", stateCode: "DF"}]
 
 # Chave de Acesso NF-e/DF-e
@@ -619,10 +621,12 @@ require 'brazilian-utils/state-utils'
 BrazilianUtils::StateUtils.get_by_ibge_code('35')
 # => {code: "SP", name: "São Paulo", regionCode: "SE", regionName: "Sudeste", ibgeCode: 35}
 BrazilianUtils::StateUtils.get_timezone('AM')  # => "America/Manaus"
+BrazilianUtils::StateUtils.get_capital('SP')  # => {code: "3550308", name: "São Paulo", stateCode: "SP"}
 
 # Municipalities
 require 'brazilian-utils/municipality-utils'
 BrazilianUtils::MunicipalityUtils.get_by_code('3550308')  # => {code: "3550308", name: "São Paulo", stateCode: "SP"}
+BrazilianUtils::MunicipalityUtils.get_code_by_name(municipalityName: 'sao paulo', stateCode: 'SP')  # => "3550308"
 BrazilianUtils::MunicipalityUtils.list('DF')  # => [{code: "5300108", name: "Brasília", stateCode: "DF"}]
 
 # NF-e/DF-e Access Key
@@ -738,6 +742,7 @@ The files out of this table are updated by hand.
 | `data:cid10` | `cid10.json` | [CID-10 V2008, DATASUS](http://www2.datasus.gov.br/cid10/V2008/downloads/CID10CSV.zip) |
 | `data:ibs_cbs` | `cst_ibs_cbs.json`, `class_trib.json` | [Tabela de cClassTrib, Portal da NF-e](https://www.nfe.fazenda.gov.br/portal/listaConteudo.aspx?tipoConteudo=/NJarYc9nus=) |
 | `data:legal_nature` | `legal_nature.json` | [Tabela de Natureza Jurídica 2021, CONCLA/IBGE](https://concla.ibge.gov.br/estrutura/natjur-estrutura/natureza-juridica-2021); the retired codes are kept by hand |
+| `data:municipality_area_codes` | `municipality_area_codes.json` | [Plano Geral de Códigos Nacionais, Anatel](https://www.anatel.gov.br/dadosabertos/paineis_de_dados/areastarifarias/pgcn.zip) |
 | `data:nbs` | `nbs.json` | [NBS 2.0, MDIC](https://www.gov.br/mdic/pt-br/images/REPOSITORIO/scs/decos/NBS/NBSa_2-0.csv) |
 | `data:service_items` | `service_items.json` | [Anexo B da NFS-e, Portal da NFS-e](https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual) |
 
