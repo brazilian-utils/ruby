@@ -28,7 +28,7 @@ module BrazilianUtils
     def self.get_by_code(code)
       return nil if code.nil?
 
-      str = code.to_s.strip
+      str = code.is_a?(String) ? code.gsub(/\D/, '') : code.to_s
       return nil unless str.match?(/\A\d+\z/)
 
       padded = str.rjust(3, '0')
@@ -43,7 +43,7 @@ module BrazilianUtils
     def self.get_by_ispb(value)
       return nil if value.nil?
 
-      str = value.to_s.strip
+      str = value.is_a?(String) ? value.gsub(%r{[\s.\-/]}, '') : value.to_s
       return nil unless str.match?(/\A\d+\z/)
 
       padded = str.rjust(8, '0')
