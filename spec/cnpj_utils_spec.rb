@@ -310,4 +310,47 @@ describe BrazilianUtils::CNPJUtils do
       end
     end
   end
+
+  describe 'the options of format_cnpj' do
+    it 'mask as far as the value goes' do
+      expect(described_class.format_cnpj('123456', pad: false)).to eq('12.345.6')
+    end
+
+    it 'pad with zeros' do
+      expect(described_class.format_cnpj('191', pad: true)).to eq('00.000.000/0001-91')
+      expect(described_class.format_cnpj('191', 'pad' => true)).to eq('00.000.000/0001-91')
+    end
+  end
+
+  describe 'an alphanumeric CNPJ' do
+    it 'is masked with version: 2' do
+      expect(described_class.format_cnpj('12abc34501de35', version: 2)).to eq('12.ABC.345/01DE-35')
+    end
+
+    it 'is generated for a branch' do
+      cnpj = described_class.generate(version: 2, branch: 2)
+      expect(cnpj[8, 4]).to eq('0002')
+      expect(described_class.valid?(cnpj, version: 2)).to be true
+    end
+  end
+
+  describe '.get_info' do
+    it 'splits the CNPJ' do
+      expect(described_class.get_info('12.345.678/0001-95')).to eq(
+        root: '12345678', branch: '0001', checkDigits: '95', isInitialHeadquarters: true
+      )
+    end
+
+    it 'only reads an alphanumeric CNPJ with version: 2' do
+      expect(described_class.get_info('12.ABC.345/01DE-35')).to be_nil
+      expect(described_class.get_info('12.ABC.345/01DE-35', version: 2)).to include(root: '12ABC345', branch: '01DE')
+    end
+  end
+
+  describe 'values that are not a CNPJ' do
+    it 'format to an empty string with options, and have no info' do
+      [nil, 1.5, -1, '', '---'].each { |value| expect(described_class.format_cnpj(value, pad: true)).to eq('') }
+      expect(described_class.get_info(12_345_678_000_195)).to be_nil
+    end
+  end
 end

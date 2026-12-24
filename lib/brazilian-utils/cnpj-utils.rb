@@ -1,5 +1,11 @@
 module BrazilianUtils
   module CNPJUtils
+    # Mask of the options form of the formatter.
+    PATTERN = '00.000.000/0000-00'
+    # Same mask with the digits hidden by `obfuscate:`.
+    OBFUSCATED_PATTERN = '**.000.000/0000-**'
+    private_constant :PATTERN, :OBFUSCATED_PATTERN
+
     # FORMATTING
     ############
 
@@ -69,13 +75,20 @@ module BrazilianUtils
     # formats it with standard visual aid symbols for display purposes.
     #
     # @param cnpj [String] The CNPJ string to be formatted for display.
+    # @param options [Hash] With at least one option the value is masked as far
+    #   as it goes, without being validated:
+    #   `pad:` (Boolean) left-pads with zeros to the full length;
+    #   `obfuscate:` (Boolean) hides digits with asterisks (**.000.000/0000-**).
+    #   `version: 2` keeps the letters of an alphanumeric CNPJ.
     # @return [String, nil] The formatted CNPJ with visual aid symbols if it's valid,
     #   nil if it's not valid.
     #
     # @example
     #   format_cnpj("03560714000142")   #=> "03.560.714/0001-42"
     #   format_cnpj("98765432100100")   #=> nil
-    def self.format_cnpj(cnpj)
+    def self.format_cnpj(cnpj, options = {})
+      return format_with_options(cnpj, options) if options.is_a?(Hash) && !options.empty?
+
       return nil unless valid?(cnpj)
 
       format('%s.%s.%s/%s-%s',
@@ -146,13 +159,21 @@ module BrazilianUtils
     #   in the CNPJ.
     # @param version [Integer] `1` (default) generates the classic
     #   all-numeric CNPJ; `2` generates the alphanumeric CNPJ.
+    # @param params [Integer, Hash, nil] The version alone, or a Hash with
+    #   `branch:` and `version:`, as an alternative to the keywords.
     # @return [String] A randomly generated valid CNPJ string.
     #
     # @example
     #   generate()               #=> "30180536000105"
     #   generate(branch: 1234)   #=> "01745284123455"
     #   generate(version: 2)     #=> "12ABC34501DE35"
-    def self.generate(branch: nil, version: 1)
+    def self.generate(params = nil, branch: nil, version: 1)
+      if params.is_a?(Hash)
+        branch = params[:branch] || params['branch'] || branch
+        version = params[:version] || params['version'] || version
+      elsif params
+        version = params
+      end
       return generate_v2(branch) if version.to_i == 2
 
       branch_num = branch.nil? ? 1 : branch % 10_000
@@ -310,6 +331,90 @@ module BrazilianUtils
                 end
 
       cleaned[0, 14]
+    end
+
+    # Masks a value following the format options: progressive mask, optional
+    # zero padding and optional obfuscation (`*` in the pattern hides a
+    # digit).
+    #
+    # @private
+    def self.format_with_options(value, options)
+      return '' unless value.is_a?(String) || (value.is_a?(Integer) && value.between?(0, 9_007_199_254_740_991))
+
+      digits = parse_all(value, options)
+      return '' if digits.empty?
+
+      pattern = option(options, :obfuscate) ? OBFUSCATED_PATTERN : PATTERN
+      digits = digits.rjust(pattern.count('0*'), '0') if option(options, :pad)
+      apply_pattern(digits, pattern)
+    end
+
+    # @private
+    def self.apply_pattern(digits, pattern)
+      result = +''
+      position = 0
+      pattern.each_char do |char|
+        break if position >= digits.length
+
+        slot = '0*'.include?(char)
+        result << (char == '0' ? digits[position] : char)
+        position += 1 if slot
+      end
+      result
+    end
+
+    # @private
+    def self.option(options, name)
+      options.key?(name) ? options[name] : options[name.to_s]
+    end
+
+    private_class_method :format_with_options, :apply_pattern, :option
+
+    # Keeps the characters of a CNPJ of the given version (digits, or digits
+    # and letters in upper case for `version: 2`).
+    #
+    # @private
+    def self.parse_all(value, options)
+      return value.to_s.gsub(/[^a-zA-Z0-9]/, '').upcase if option(options, :version) == 2
+
+      value.to_s.gsub(/\D/, '')
+    end
+    private_class_method :parse_all
+
+    # Reads the fields of a CNPJ, masked (spaces, dots, hyphens and slashes
+    # between the groups) or not.
+    #
+    # @param value [String]
+    # @param options [Hash] `version:` (Integer) `1` (default) reads numeric
+    #   CNPJs only, `2` also reads alphanumeric ones.
+    # @return [Hash, nil] `{ root:, branch:, checkDigits:, isInitialHeadquarters: }`,
+    #   nil if the CNPJ is invalid. `isInitialHeadquarters` is true when the
+    #   branch is `0001`, the headquarters when the CNPJ was created.
+    #
+    # @example
+    #   get_info('12.345.678/0001-95')
+    #   #=> { root: '12345678', branch: '0001', checkDigits: '95', isInitialHeadquarters: true }
+    def self.get_info(value, options = {})
+      return nil unless value.is_a?(String)
+
+      raw = value.strip.upcase
+      return nil unless raw.match?(%r{\A[0-9A-Z]{2}[\s.\-/]*[0-9A-Z]{3}[\s.\-/]*[0-9A-Z]{3}[\s.\-/]*[0-9A-Z]{4}[\s.\-/]*\d{2}\z})
+
+      cnpj = raw.gsub(%r{[\s.\-/]}, '')
+      alphanumeric = cnpj.match?(/[A-Z]/)
+      return nil if alphanumeric && !(options.is_a?(Hash) && option(options, :version) == 2)
+      return nil unless valid?(cnpj, version: alphanumeric ? 2 : 1)
+
+      {
+        root: cnpj[0, 8],
+        branch: cnpj[8, 4],
+        checkDigits: cnpj[12, 2],
+        isInitialHeadquarters: cnpj[8, 4] == '0001'
+      }
+    end
+
+    class << self
+      alias is_valid valid?
     end
   end
 end
