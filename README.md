@@ -18,6 +18,7 @@ Utilitários para trabalhar com formatos de dados brasileiros:
 - **CPF** - Validação, formatação e geração
 - **CNH** - Validação de Carteira Nacional de Habilitação
 - **CNS** - Validação e formatação do Cartão Nacional de Saúde
+- **CID-10** - Validação, formatação e consulta da Classificação Internacional de Doenças
 - **Passaporte** - Validação, formatação e geração de números de passaporte
 - **Certidão de Registro Civil** - Validação e extração de dados da matrícula (nascimento/casamento/óbito)
 - **Registro Profissional** - Validação de OAB, CRM, CRO, CRP e CRC
@@ -85,6 +86,11 @@ BrazilianUtils::CPFUtils.generate  # => "12345678901"
 require 'brazilian-utils/cns-utils'
 BrazilianUtils::CNSUtils.is_valid('123456789010000')  # => true
 BrazilianUtils::CNSUtils.format('123456789010001')  # => "123 4567 8901 0001"
+
+# CID-10
+require 'brazilian-utils/cid10-utils'
+BrazilianUtils::CID10Utils.is_valid('F32.2')  # => true
+BrazilianUtils::CID10Utils.get('F32')  # => {code: "F32", description: "Episódios depressivos"}
 
 # Passaporte
 require 'brazilian-utils/passport-utils'
@@ -330,6 +336,7 @@ Para exemplos completos de cada utilitário, consulte a pasta [`examples/`](exam
 - [`CEIUtils`](lib/brazilian-utils/cei-utils.rb) - CEI
 - [`CNOUtils`](lib/brazilian-utils/cno-utils.rb) - CNO
 - [`CNSUtils`](lib/brazilian-utils/cns-utils.rb) - Cartão Nacional de Saúde
+- [`CID10Utils`](lib/brazilian-utils/cid10-utils.rb) - CID-10
 - [`CAEPFUtils`](lib/brazilian-utils/caepf-utils.rb) - CAEPF
 - [`CertidaoUtils`](lib/brazilian-utils/certidao-utils.rb) - Certidão de registro civil
 - [`CreditCardUtils`](lib/brazilian-utils/credit-card-utils.rb) - Cartão de crédito/débito (Luhn)
@@ -354,6 +361,7 @@ Utilities for working with Brazilian data formats:
 - **CPF** - Validation, formatting, and generation
 - **CNH** - Driver's license validation
 - **CNS** - National Health Card (Cartão Nacional de Saúde) validation and formatting
+- **CID-10 (ICD-10)** - Validation, formatting, and lookup of disease codes
 - **Passport** - Validation, formatting, and generation of passport numbers
 - **Civil Registry Certificate** - Validation and field extraction for registration numbers (birth/marriage/death)
 - **Professional Registration** - Validation for OAB, CRM, CRO, CRP, and CRC councils
@@ -421,6 +429,11 @@ BrazilianUtils::CPFUtils.generate  # => "12345678901"
 require 'brazilian-utils/cns-utils'
 BrazilianUtils::CNSUtils.is_valid('123456789010000')  # => true
 BrazilianUtils::CNSUtils.format('123456789010001')  # => "123 4567 8901 0001"
+
+# CID-10
+require 'brazilian-utils/cid10-utils'
+BrazilianUtils::CID10Utils.is_valid('F32.2')  # => true
+BrazilianUtils::CID10Utils.get('F32')  # => {code: "F32", description: "Episódios depressivos"}
 
 # Passport
 require 'brazilian-utils/passport-utils'
@@ -666,6 +679,7 @@ For detailed examples of each utility, check the [`examples/`](examples/) folder
 - [`CEIUtils`](lib/brazilian-utils/cei-utils.rb) - CEI
 - [`CNOUtils`](lib/brazilian-utils/cno-utils.rb) - CNO
 - [`CNSUtils`](lib/brazilian-utils/cns-utils.rb) - National Health Card
+- [`CID10Utils`](lib/brazilian-utils/cid10-utils.rb) - CID-10
 - [`CAEPFUtils`](lib/brazilian-utils/caepf-utils.rb) - CAEPF
 - [`CertidaoUtils`](lib/brazilian-utils/certidao-utils.rb) - Civil registry certificate
 - [`CreditCardUtils`](lib/brazilian-utils/credit-card-utils.rb) - Credit/debit card (Luhn)
@@ -717,6 +731,7 @@ The files out of this table are updated by hand.
 | --- | --- | --- |
 | `data:cbo` | `cbo.json` | [CBO 2002, Ministério do Trabalho](https://cbo.mte.gov.br/cbosite/pages/downloads.jsf), a copy in `scripts/data` because the site asks for a reCAPTCHA |
 | `data:cest` | `cest.json` | [Convênio ICMS 142/18, CONFAZ](https://www.confaz.fazenda.gov.br/legislacao/convenios/2018/CV142_18) |
+| `data:cid10` | `cid10.json` | [CID-10 V2008, DATASUS](http://www2.datasus.gov.br/cid10/V2008/downloads/CID10CSV.zip) |
 | `data:ibs_cbs` | `cst_ibs_cbs.json`, `class_trib.json` | [Tabela de cClassTrib, Portal da NF-e](https://www.nfe.fazenda.gov.br/portal/listaConteudo.aspx?tipoConteudo=/NJarYc9nus=) |
 | `data:nbs` | `nbs.json` | [NBS 2.0, MDIC](https://www.gov.br/mdic/pt-br/images/REPOSITORIO/scs/decos/NBS/NBSa_2-0.csv) |
 | `data:service_items` | `service_items.json` | [Anexo B da NFS-e, Portal da NFS-e](https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual) |
