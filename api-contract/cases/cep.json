@@ -11,7 +11,7 @@
       "id": "cep.format",
       "level": "core",
       "summary": "Formats a value as a Brazilian postal code (CEP).",
-      "description": "Formats a CEP as `00000-000`.\n\n- `options.pad` left-pads the value with zeros to 8 digits first. Otherwise, a CEP that starts with `0` and comes as a number loses that zero.\n- Every character that is not a digit is removed, and digits past the 8th are dropped. An incomplete value is masked only as far as it goes (`010010` is `01001-0`).\n- Pending decision (findings §2 #2, #3): the reference (JS) formats only the characters an incomplete value has. It returns an empty string for empty or invalid input. The other libraries return `null`.\n- An empty value, or one without digits, returns an empty string even with `pad`. Until 2.4.0 `pad` returned the whole zero mask (`00000-000`).\n- A number is read only when it is a safe non-negative integer. Any other number (negative, fractional, non-finite) returns an empty string, with or without `pad`.",
+      "description": "Formats a CEP as `00000-000`.\n\n- `options.pad` left-pads the value with zeros to 8 digits first. Otherwise, a CEP that starts with `0` and comes as a number loses that zero.\n- Every character that is not a digit is removed, and digits past the 8th are dropped. An incomplete value is masked only as far as it goes (`010010` is `01001-0`).\n- It formats only the characters an incomplete value has. It returns an empty string for empty or invalid input.\n- An empty value, or one without digits, returns an empty string even with `pad`. Until 2.4.0 `pad` returned the whole zero mask (`00000-000`).\n- A number is read only when it is a safe non-negative integer. Any other number (negative, fractional, non-finite) returns an empty string, with or without `pad`.",
       "params": [
         {
           "name": "value",
@@ -309,6 +309,26 @@
             "returns": ""
           },
           "note": "JavaScript's own test: when it is a negative, fractional or unsafe number"
+        },
+        {
+          "id": "cep.format#decision-incomplete",
+          "args": [
+            "123"
+          ],
+          "expect": {
+            "returns": "123"
+          },
+          "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: format goes as far as the value does"
+        },
+        {
+          "id": "cep.format#decision-no-digits",
+          "args": [
+            "--"
+          ],
+          "expect": {
+            "returns": ""
+          },
+          "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: format of a value with nothing to format is an empty string, not null"
         }
       ]
     },
@@ -901,7 +921,7 @@
       "id": "cep.isValid",
       "level": "core",
       "summary": "Checks whether a CEP is valid.",
-      "description": "Validates a CEP: exactly 8 digits.\n\n- `cep` may be a string or a number. A CEP that starts with `0` must be a string.\n- Pending decision (findings §2 #1): the reference (JS) ignores spaces, dots and hyphens (`01310-200` is valid). The other libraries accept digits only.\n- Spaces, dots, hyphens and slashes are ignored, wherever they appear. Any other character makes the value invalid.\n- A number is read only when it is a safe non-negative integer: `-20040020` and `2004002.1` are invalid. `isValid` and `getState` read the number `1310100` as 7 digits and reject it, while `getAddressInfo` and `format` with `pad` left-pad it.",
+      "description": "Validates a CEP: exactly 8 digits.\n\n- `cep` may be a string or a number. A CEP that starts with `0` must be a string.\n- It ignores spaces, dots and hyphens (`01310-200` is valid).\n- Spaces, dots, hyphens and slashes are ignored, wherever they appear. Any other character makes the value invalid.\n- A number is read only when it is a safe non-negative integer: `-20040020` and `2004002.1` are invalid. `isValid` and `getState` read the number `1310100` as 7 digits and reject it, while `getAddressInfo` and `format` with `pad` left-pad it.",
       "params": [
         {
           "name": "cep",
@@ -1209,6 +1229,16 @@
             "returns": false
           },
           "note": "JavaScript's own test: when it is null"
+        },
+        {
+          "id": "cep.isValid#decision-masked",
+          "args": [
+            "01310-200"
+          ],
+          "expect": {
+            "returns": true
+          },
+          "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: isValid accepts masked input"
         }
       ]
     },

@@ -11,7 +11,7 @@
       "id": "licensePlate.convertToMercosul",
       "level": "core",
       "summary": "Converts an old-format Brazilian license plate (\"LLLNNNN\") to the Mercosul format (\"LLLNLNN\").",
-      "description": "Converts an old-format plate (`LLLNNNN`) to the Mercosul format (`LLLNLNN`). The 5th character, a digit, becomes a letter, with `0` to `9` mapping to `A` to `J` (`ABC1234` becomes `ABC1C34`). The result is upper-cased and has no mask.\n\nThe conversion follows the table of Anexo II of Resolução CONTRAN nº 969/2022. Every other character stays as it is.\n\n- The plate is read like `licensePlate.isValid` reads it: any case, the mask (`ABC-1234`, `ABC 1234`) accepted, whitespace around it ignored, and a mask character or any other character in another position makes it invalid. Until 2.4.0 such characters were stripped, so `A-BC1234` was converted.\n- It returns an empty string, not `null`, when the value is not a valid old-format plate: a plate that is already Mercosul (`ABC1D23`), the withdrawn `LLLNNLN` sequence, a wrong length or an invalid value.\n- Pending decision (findings §1b): the reference (JS) also accepts the hyphen mask (`ABC-1234`). Other libraries reject it.\n- Pending decision (findings §2 #5): for a plate that is already Mercosul or is not a valid old-format plate, the reference (JS) returns an empty string. Most libraries return `null`.",
+      "description": "Converts an old-format plate (`LLLNNNN`) to the Mercosul format (`LLLNLNN`). The 5th character, a digit, becomes a letter, with `0` to `9` mapping to `A` to `J` (`ABC1234` becomes `ABC1C34`). The result is upper-cased and has no mask.\n\nThe conversion follows the table of Anexo II of Resolução CONTRAN nº 969/2022. Every other character stays as it is.\n\n- The plate is read like `licensePlate.isValid` reads it: any case, the mask (`ABC-1234`, `ABC 1234`) accepted, whitespace around it ignored, and a mask character or any other character in another position makes it invalid. Until 2.4.0 such characters were stripped, so `A-BC1234` was converted.\n- It returns an empty string, not `null`, when the value is not a valid old-format plate: a plate that is already Mercosul (`ABC1D23`), the withdrawn `LLLNNLN` sequence, a wrong length or an invalid value.\n- Pending decision (findings §1b): the reference (JS) also accepts the hyphen mask (`ABC-1234`). Other libraries reject it.",
       "params": [
         {
           "name": "value",
@@ -214,6 +214,16 @@
             "returns": "ABC8I88"
           },
           "note": "JavaScript's own test: should return the converted plate for a plate ending in each digit, per the official conversion table"
+        },
+        {
+          "id": "licensePlate.convertToMercosul#decision-already-mercosul",
+          "args": [
+            "ABC1C34"
+          ],
+          "expect": {
+            "returns": ""
+          },
+          "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: a plate already in the Mercosul format gives an empty string, not null"
         }
       ]
     },

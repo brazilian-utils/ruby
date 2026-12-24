@@ -11,7 +11,7 @@
       "id": "passport.format",
       "level": "extended",
       "summary": "Formats a Brazilian passport number for display.",
-      "description": "Formats a passport number: upper-cased, without symbols, capped at 8 characters (the same operation as `passport.parse`).\n\n- Pending decision (findings §1b, §2 #8): the reference (JS) upper-cases lowercase and masked input. Erlang and Python accept only the strict uppercase form.\n- It is an alias of `passport.parse`: it does not check the number, so a partial value (`AB12`) is formatted as it is.\n- A value that is not a string (for example a number) returns an empty string: a number is never a passport number, since the series is two letters.",
+      "description": "Formats a passport number: upper-cased, without symbols, capped at 8 characters (the same operation as `passport.parse`).\n\n- It upper-cases lowercase and masked input.\n- It is an alias of `passport.parse`: it does not check the number, so a partial value (`AB12`) is formatted as it is.\n- A value that is not a string (for example a number) returns an empty string: a number is never a passport number, since the series is two letters.",
       "params": [
         {
           "name": "passport",
@@ -205,6 +205,16 @@
             "returns": "ACD1273"
           },
           "note": "JavaScript's own test: should return the formatted passport when passport has lowercase letters"
+        },
+        {
+          "id": "passport.format#decision-lowercase",
+          "args": [
+            "ab123456"
+          ],
+          "expect": {
+            "returns": "AB123456"
+          },
+          "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: lowercase is accepted"
         }
       ]
     },
@@ -231,7 +241,7 @@
       "id": "passport.isValid",
       "level": "extended",
       "summary": "Checks whether a Brazilian passport number is valid: 2 letters followed by 6 digits.",
-      "description": "Validates a Brazilian passport number: 2 letters followed by 6 digits, after removing non-alphanumeric characters.\n\n- There is no check digit, so a well-formed number is not necessarily a real passport.\n- A numeric value is never valid, since it cannot start with the two letters.\n- Pending decision (findings §1b, §2 #8): the reference (JS) is case-insensitive and ignores symbols (`ab123456`, `AB-123.456` are valid). Erlang and Python accept only the strict uppercase form.\n- The layout's only official source is the Polícia Federal FAQ (\"duas letras ... e por seis dígitos subsequentes\", example CS265436). Neither Decreto 5.978/2006 nor IN 173-DG/PF/2020 defines the number, and the FAQ forbids no letter, so none is rejected.",
+      "description": "Validates a Brazilian passport number: 2 letters followed by 6 digits, after removing non-alphanumeric characters.\n\n- There is no check digit, so a well-formed number is not necessarily a real passport.\n- A numeric value is never valid, since it cannot start with the two letters.\n- It is case-insensitive and ignores symbols (`ab123456`, `AB-123.456` are valid).\n- The layout's only official source is the Polícia Federal FAQ (\"duas letras ... e por seis dígitos subsequentes\", example CS265436). Neither Decreto 5.978/2006 nor IN 173-DG/PF/2020 defines the number, and the FAQ forbids no letter, so none is rejected.",
       "params": [
         {
           "name": "passport",
@@ -353,6 +363,16 @@
             "returns": false
           },
           "note": "JavaScript docs example"
+        },
+        {
+          "id": "passport.isValid#decision-lowercase-masked",
+          "args": [
+            "ab-123456"
+          ],
+          "expect": {
+            "returns": true
+          },
+          "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: lowercase is accepted"
         }
       ]
     },

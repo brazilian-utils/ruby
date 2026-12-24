@@ -11,7 +11,7 @@
       "id": "legalProcess.format",
       "level": "core",
       "summary": "Formats a court case number with the CNJ mask.",
-      "description": "Formats a court case number with the CNJ mask `NNNNNNN-DD.AAAA.J.TR.OOOO`.\n\n- Every character that is not a digit is dropped first, and only the first 20 digits are kept. The mask is applied as far as the digits go, so a value being typed is masked progressively (`00020802` gives `0002080-2`).\n- `options.pad` first left-pads the value with zeros to 20 digits.\n- A number is read only when it is a safe non-negative integer. A negative, fractional, non-finite or unsafe number returns an empty string (2.4.0 read the digits of any number, sign and decimal point dropped).\n- An empty value, or one without digits, returns an empty string even with `pad`. Until 2.4.0 `pad` returned the whole zero mask.\n- Pending decision (findings §2 #2, #3): the reference (JS) formats only the characters an incomplete value has. It returns an empty string for empty or invalid input. The other libraries return `null`.",
+      "description": "Formats a court case number with the CNJ mask `NNNNNNN-DD.AAAA.J.TR.OOOO`.\n\n- Every character that is not a digit is dropped first, and only the first 20 digits are kept. The mask is applied as far as the digits go, so a value being typed is masked progressively (`00020802` gives `0002080-2`).\n- `options.pad` first left-pads the value with zeros to 20 digits.\n- A number is read only when it is a safe non-negative integer. A negative, fractional, non-finite or unsafe number returns an empty string (2.4.0 read the digits of any number, sign and decimal point dropped).\n- An empty value, or one without digits, returns an empty string even with `pad`. Until 2.4.0 `pad` returned the whole zero mask.\n- It formats only the characters an incomplete value has. It returns an empty string for empty or invalid input.",
       "params": [
         {
           "name": "value",
@@ -393,6 +393,26 @@
             "returns": ""
           },
           "note": "changed in 2.5.0 (#615): a value with no digits gives an empty string even with pad"
+        },
+        {
+          "id": "legalProcess.format#decision-incomplete",
+          "args": [
+            "12345678"
+          ],
+          "expect": {
+            "returns": "1234567-8"
+          },
+          "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: format goes as far as the value does"
+        },
+        {
+          "id": "legalProcess.format#decision-no-digits",
+          "args": [
+            "--"
+          ],
+          "expect": {
+            "returns": ""
+          },
+          "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: format of a value with nothing to format is an empty string, not null"
         }
       ]
     },
@@ -1038,7 +1058,7 @@
       "id": "legalProcess.isValid",
       "level": "core",
       "summary": "Checks whether a Brazilian court case number (NUP) is valid.",
-      "description": "Validates a court case number (Resolução CNJ nº 65/2008). It checks the `NNNNNNN-DD.AAAA.J.TR.OOOO` layout, the `DD` check digits (ISO 7064 MOD 97-10) and the `J`/`TR` pair.\n\n- `J` and `TR` must name a segment and a tribunal that exist (art. 1º, §§ 4º and 5º). `J` is 1 (STF), 2 (CNJ), 3 (STJ), 4 (Justiça Federal), 5 (Justiça do Trabalho), 6 (Justiça Eleitoral), 7 (Justiça Militar da União), 8 (Justiça Estadual) or 9 (Justiça Militar Estadual). `TR` is `00` for `J` 1, 2 and 3; for `J` 4, `01` to `06` (TRF) or `90` (CJF); for `J` 5, `00` (TST), `01` to `24` (TRT) or `90` (CSJT); for `J` 6, `00` (TSE) or `01` to `27` (TRE); for `J` 7, `00` (STM) or `01` to `12` (CJM); for `J` 8, `01` to `27` (TJ); for `J` 9, `13`, `21` or `26` (TJM of MG, RS and SP).\n- The unidade de origem `OOOO` is only checked as four digits, because art. 1º, § 6º leaves its codification to each tribunal.\n- Accepts the 20 digits bare or with the CNJ mask, and only a string (a number is invalid). Whitespace, `.`, `-` and `/` (the mask characters `cpf.isValid` reads), in any run, are accepted between the `NNNNNNN`, `DD`, `AAAA`, `J`, `TR` and `OOOO` fields, or omitted, so `0002080-25.2012.515.0049` (`J` and `TR` fused) is valid. Whitespace around the value is ignored. A separator inside a field (`000208-0252012.5.15.0049`), at the start or the end of the value, any other character (`_`) and a letter make it invalid. Until 2.4.0 a slash between the fields made it invalid, so `0002080/25.2012.5.15.0049` was `false`.\n- The check digits follow art. 1º § 2º and Anexo VIII (\"Cálculo do dígito verificador\") of Resolução CNJ 65/2008. The TRF da 6ª Região (`4.06`) is valid per Resolução CNJ 477/2022.\n- The TRF6 example printed in Anexo II, `0000100-15.2008.406.0000`, is fictitious, as the Anexo says. Written in the `NNNNNNN-DD.AAAA.J.TR.OOOO` form its check digits are 68, not 15, so the function accepts `0000100-68.2008.4.06.0000` and rejects the printed one.\n- Pending decision (findings §2 #7): Go, Python, Ruby and Rust reject numbers that the reference (JS) generates for the current year. The segment/tribunal rules need to be reconciled.",
+      "description": "Validates a court case number (Resolução CNJ nº 65/2008). It checks the `NNNNNNN-DD.AAAA.J.TR.OOOO` layout, the `DD` check digits (ISO 7064 MOD 97-10) and the `J`/`TR` pair.\n\n- `J` and `TR` must name a segment and a tribunal that exist (art. 1º, §§ 4º and 5º). `J` is 1 (STF), 2 (CNJ), 3 (STJ), 4 (Justiça Federal), 5 (Justiça do Trabalho), 6 (Justiça Eleitoral), 7 (Justiça Militar da União), 8 (Justiça Estadual) or 9 (Justiça Militar Estadual). `TR` is `00` for `J` 1, 2 and 3; for `J` 4, `01` to `06` (TRF) or `90` (CJF); for `J` 5, `00` (TST), `01` to `24` (TRT) or `90` (CSJT); for `J` 6, `00` (TSE) or `01` to `27` (TRE); for `J` 7, `00` (STM) or `01` to `12` (CJM); for `J` 8, `01` to `27` (TJ); for `J` 9, `13`, `21` or `26` (TJM of MG, RS and SP).\n- The unidade de origem `OOOO` is only checked as four digits, because art. 1º, § 6º leaves its codification to each tribunal.\n- Accepts the 20 digits bare or with the CNJ mask, and only a string (a number is invalid). Whitespace, `.`, `-` and `/` (the mask characters `cpf.isValid` reads), in any run, are accepted between the `NNNNNNN`, `DD`, `AAAA`, `J`, `TR` and `OOOO` fields, or omitted, so `0002080-25.2012.515.0049` (`J` and `TR` fused) is valid. Whitespace around the value is ignored. A separator inside a field (`000208-0252012.5.15.0049`), at the start or the end of the value, any other character (`_`) and a letter make it invalid. Until 2.4.0 a slash between the fields made it invalid, so `0002080/25.2012.5.15.0049` was `false`.\n- The check digits follow art. 1º § 2º and Anexo VIII (\"Cálculo do dígito verificador\") of Resolução CNJ 65/2008. The TRF da 6ª Região (`4.06`) is valid per Resolução CNJ 477/2022.\n- The TRF6 example printed in Anexo II, `0000100-15.2008.406.0000`, is fictitious, as the Anexo says. Written in the `NNNNNNN-DD.AAAA.J.TR.OOOO` form its check digits are 68, not 15, so the function accepts `0000100-68.2008.4.06.0000` and rejects the printed one.\n- The filing year (`AAAA`) is not limited: a number of the current year or of a later one is valid when its segment, tribunal and check digits are.",
       "params": [
         {
           "name": "value",
@@ -1556,6 +1576,36 @@
             "returns": false
           },
           "note": "JavaScript's own test: when it is null"
+        },
+        {
+          "id": "legalProcess.isValid#decision-year-2026-state",
+          "args": [
+            "1234567-42.2026.8.26.0100"
+          ],
+          "expect": {
+            "returns": true
+          },
+          "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: the filing year has no upper limit"
+        },
+        {
+          "id": "legalProcess.isValid#decision-year-2026-labor",
+          "args": [
+            "7654321-88.2026.5.02.0011"
+          ],
+          "expect": {
+            "returns": true
+          },
+          "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: the filing year has no upper limit"
+        },
+        {
+          "id": "legalProcess.isValid#decision-year-2026-federal",
+          "args": [
+            "0001234-20.2026.4.03.6100"
+          ],
+          "expect": {
+            "returns": true
+          },
+          "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: the filing year has no upper limit"
         }
       ]
     },

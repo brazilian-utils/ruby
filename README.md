@@ -810,8 +810,9 @@ Most utilities follow these patterns:
 ### Utility-Specific Methods
 
 **CEP:**
-- `get_address(cep)` - Fetch address from CEP
-- `get_cep_information_from_address(uf, city, street)` - Find CEPs
+- `get_address_info(cep)` - Fetch the address of a CEP from more than one provider
+- `get_info_by_address(federalUnit:, city:, street:)` - Find the CEPs of a street
+- `get_address_from_cep(cep)` and `get_cep_information_from_address(uf, city, street)` - Deprecated versions of the two above, on ViaCEP only
 
 **Phone:**
 - `is_valid(phone, type:)` - Validate with type (:mobile or :landline)

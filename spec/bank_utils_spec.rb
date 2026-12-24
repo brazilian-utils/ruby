@@ -64,5 +64,14 @@ RSpec.describe BrazilianUtils::BankUtils do
         expect(bank.keys).to contain_exactly(:code, :ispb, :name)
       end
     end
+
+    it 'agrees with the lookups by code and by ISPB' do
+      banks = described_class.list
+      expect(banks.map { |bank| bank[:code] }).to eq(banks.map { |bank| bank[:code] }.uniq.sort)
+      banks.each do |bank|
+        expect(described_class.get_by_code(bank[:code])).to eq(bank)
+        expect(described_class.get_by_ispb(bank[:ispb])).to include(ispb: bank[:ispb])
+      end
+    end
   end
 end

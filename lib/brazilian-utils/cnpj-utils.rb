@@ -137,15 +137,17 @@ module BrazilianUtils
     #   `version: 2` is given).
     # @param version [Integer] `1` (default) validates the classic
     #   all-numeric CNPJ; `2` validates the alphanumeric CNPJ introduced by
-    #   IN RFB 2.119.
+    #   IN RFB 2.119. An options Hash (`{ version: 2 }`) works too.
     # @return [Boolean] true if the checksum digits match the base number, false otherwise.
     #
     # @example
     #   valid?("03560714000142")           #=> true
     #   valid?("00111222000133")           #=> false
     #   valid?("12ABC34501DE35", version: 2)
-    def self.valid?(cnpj, version: 1)
+    def self.valid?(cnpj, options = nil, version: 1)
       return false unless cnpj.is_a?(String)
+
+      version = option(options, :version) || version if options.is_a?(Hash)
 
       version.to_i == 2 ? valid_v2?(cnpj) : validate(cnpj)
     end

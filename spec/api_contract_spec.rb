@@ -58,8 +58,8 @@ module ApiContract
     # cep
     'cep.format' => ->(a) { CEPUtils.format_cep(*a) },
     'cep.generate' => ->(a) { CEPUtils.generate(*a) },
-    'cep.getAddressInfo' => ->(a) { CEPUtils.get_address_from_cep(*a) },
-    'cep.getInfoByAddress' => ->(a) { CEPUtils.get_cep_information_from_address(*a) },
+    'cep.getAddressInfo' => ->(a) { CEPUtils.get_address_info(*a) },
+    'cep.getInfoByAddress' => ->(a) { CEPUtils.get_info_by_address(*a) },
     'cep.getState' => ->(a) { CEPUtils.get_state(*a) },
     'cep.isValid' => ->(a) { CEPUtils.valid?(*a) },
     'cep.parse' => ->(a) { CEPUtils.parse(*a) },
@@ -113,7 +113,7 @@ module ApiContract
     'cnpj.format' => ->(a) { CNPJUtils.format_cnpj(*a) },
     'cnpj.generate' => ->(a) { CNPJUtils.generate(*a) },
     'cnpj.getInfo' => ->(a) { CNPJUtils.get_info(*a) },
-    'cnpj.isValid' => ->(a) { CNPJUtils.valid?(a[0], **(a[1] || {}).transform_keys(&:to_sym)) },
+    'cnpj.isValid' => ->(a) { CNPJUtils.valid?(*a) },
     'cnpj.parse' => ->(a) { CNPJUtils.parse(*a) },
 
     # cns
