@@ -54,4 +54,38 @@ RSpec.describe BrazilianUtils::MunicipalityUtils do
       expect(described_class.list.size).to eq(5571)
     end
   end
+
+  describe '.get_code_by_name' do
+    it 'ignores case and accents' do
+      expect(described_class.get_code_by_name(municipalityName: 'sao paulo', stateCode: 'SP')).to eq('3550308')
+    end
+
+    it 'returns nil when the state has no such municipality' do
+      expect(described_class.get_code_by_name(municipalityName: 'São Paulo', stateCode: 'AC')).to be_nil
+      expect(described_class.get_code_by_name(nil)).to be_nil
+    end
+  end
+
+  describe '.list_by_area_code' do
+    it 'lists the municipalities of a DDD' do
+      expect(described_class.list_by_area_code(61)).to include(code: '5300108', name: 'Brasília', stateCode: 'DF')
+      expect(described_class.list_by_area_code(10)).to eq([])
+    end
+  end
+
+  describe 'an area code of two states' do
+    it 'lists the municipalities of both, as copies' do
+      rows = described_class.list_by_area_code('61')
+      expect(rows.map { |row| row[:stateCode] }.uniq).to contain_exactly('DF', 'GO')
+      rows.first[:name] = 'x'
+      expect(described_class.list_by_area_code(61).first[:name]).not_to eq('x')
+      expect(described_class.list_by_area_code(nil)).to eq([])
+    end
+
+    it 'has every municipality in exactly one area code' do
+      codes = (11..99).flat_map { |ddd| described_class.list_by_area_code(ddd).map { |row| row[:code] } }
+      expect(codes.uniq.length).to eq(codes.length)
+      expect(codes.length).to eq(described_class.list.length)
+    end
+  end
 end
