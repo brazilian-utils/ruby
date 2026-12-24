@@ -23,10 +23,15 @@ RSpec.describe BrazilianUtils::VoterIdUtils do
         expect(described_class.is_valid_voter_id('123456780493')).to be true
       end
 
-      it 'validates voter IDs with edge case for SP and MG (13 digits)' do
-        # These are 13-digit voter IDs that are valid for SP (01) and MG (02)
-        # when sequential number has 9 digits
-        expect(described_class.is_valid_voter_id('1234567890191')).to be true
+      it 'rejects 13 digits, even for SP and MG' do
+        expect(described_class.is_valid_voter_id('1234567890191')).to be false
+      end
+
+      it 'accepts separators and the zeros on the left missing' do
+        expect(described_class.is_valid_voter_id('6908 4709 28 28')).to be true
+        expect(described_class.is_valid_voter_id('302')).to be false
+        expect(described_class.is_valid_voter_id('00302')).to be true
+        expect(described_class.is_valid_voter_id('0302')).to be false
       end
 
       it 'validates voter ID with verification digit 0 (when rest is 10)' do
@@ -114,26 +119,24 @@ RSpec.describe BrazilianUtils::VoterIdUtils do
         expect(described_class.format_voter_id('000000000302')).to eq('0000 0000 03 02')
       end
 
-      it 'formats 13-digit voter IDs for SP and MG' do
-        # 4+4+1+2+2 grouping: the 9th sequential digit gets its own group
-        # instead of being silently dropped.
-        expect(described_class.format_voter_id('1234567890191')).to eq('1234 5678 9 01 91')
+      it 'drops the digits past the mask' do
+        expect(described_class.format_voter_id('1234567890191')).to eq('1234 5678 90 19')
       end
     end
 
     context 'with invalid voter IDs' do
-      it 'returns nil for invalid voter IDs' do
-        expect(described_class.format_voter_id('123')).to be_nil
-        expect(described_class.format_voter_id('690847092829')).to be_nil
-        expect(described_class.format_voter_id('690847092A28')).to be_nil
+      it 'formats as far as the digits go' do
+        expect(described_class.format_voter_id('123')).to eq('123')
+        expect(described_class.format_voter_id('690847092829')).to eq('6908 4709 28 29')
+        expect(described_class.format_voter_id('690847092A28')).to eq('6908 4709 22 8')
       end
 
-      it 'returns nil for empty string' do
-        expect(described_class.format_voter_id('')).to be_nil
+      it 'returns an empty string for empty string' do
+        expect(described_class.format_voter_id('')).to eq('')
       end
 
-      it 'returns nil for nil' do
-        expect(described_class.format_voter_id(nil)).to be_nil
+      it 'returns an empty string for nil' do
+        expect(described_class.format_voter_id(nil)).to eq('')
       end
     end
   end
@@ -141,7 +144,7 @@ RSpec.describe BrazilianUtils::VoterIdUtils do
   describe '.format' do
     it 'is an alias for format_voter_id' do
       expect(described_class.format('690847092828')).to eq('6908 4709 28 28')
-      expect(described_class.format('123')).to be_nil
+      expect(described_class.format('123')).to eq('123')
     end
   end
 
@@ -227,11 +230,6 @@ RSpec.describe BrazilianUtils::VoterIdUtils do
     context 'length validation' do
       it 'accepts 12-digit voter IDs for all states' do
         expect(described_class.is_valid_voter_id('690847092828')).to be true
-      end
-
-      it 'accepts 13-digit voter IDs only for SP and MG' do
-        # Valid 13-digit for SP
-        expect(described_class.is_valid_voter_id('1234567890191')).to be true
       end
     end
 
@@ -380,8 +378,8 @@ RSpec.describe BrazilianUtils::VoterIdUtils do
       expect(described_class.parse('')).to eq('')
     end
 
-    it 'keeps a 13th digit for the SP/MG form' do
-      expect(described_class.parse('1234 5678 8 01 91')).to eq('1234567880191')
+    it 'caps the digits at 12, even for SP and MG' do
+      expect(described_class.parse('1234 5678 8 01 91')).to eq('123456788019')
     end
   end
 

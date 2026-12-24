@@ -50,16 +50,17 @@ describe BrazilianUtils::CEPUtils do
       expect(BrazilianUtils::CEPUtils.format_cep('01310100')).to eq('01310-100')
     end
 
-    it 'returns nil for invalid CEP' do
-      expect(BrazilianUtils::CEPUtils.format_cep('12345')).to be_nil
+    it 'formats an incomplete CEP as far as the digits go' do
+      expect(BrazilianUtils::CEPUtils.format_cep('12345')).to eq('12345')
+      expect(BrazilianUtils::CEPUtils.format_cep('123456')).to eq('12345-6')
     end
 
-    it 'returns nil for CEP with letters' do
-      expect(BrazilianUtils::CEPUtils.format_cep('abcdefgh')).to be_nil
+    it 'returns an empty string for CEP with letters' do
+      expect(BrazilianUtils::CEPUtils.format_cep('abcdefgh')).to eq('')
     end
 
-    it 'returns nil for empty string' do
-      expect(BrazilianUtils::CEPUtils.format_cep('')).to be_nil
+    it 'returns an empty string for empty string' do
+      expect(BrazilianUtils::CEPUtils.format_cep('')).to eq('')
     end
   end
 
@@ -93,7 +94,9 @@ describe BrazilianUtils::CEPUtils do
     end
 
     it 'rejects CEP with symbols' do
-      expect(BrazilianUtils::CEPUtils.valid?('12345-678')).to be false
+      expect(BrazilianUtils::CEPUtils.valid?('12345-678')).to be true
+      expect(BrazilianUtils::CEPUtils.valid?(12_345_678)).to be true
+      expect(BrazilianUtils::CEPUtils.valid?('12345_678')).to be false
     end
   end
 

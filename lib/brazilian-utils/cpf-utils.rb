@@ -1,3 +1,5 @@
+require_relative 'internal'
+
 module BrazilianUtils
   module CPFUtils
     # States of each fiscal region (Região Fiscal of the Receita Federal), by
@@ -20,7 +22,8 @@ module BrazilianUtils
     PATTERN = '000.000.000-00'
     # Same mask with the digits hidden by `obfuscate:`.
     OBFUSCATED_PATTERN = '***.000.000-**'
-    private_constant :PATTERN, :OBFUSCATED_PATTERN
+    FORMAT = Internal.layout(3, 3, 3, 2)
+    private_constant :PATTERN, :OBFUSCATED_PATTERN, :FORMAT
 
     # FORMATTING
     ############
@@ -84,32 +87,23 @@ module BrazilianUtils
              cpf[9..10])
     end
 
-    # Formats a CPF for display with visual aid symbols.
+    # Formats a CPF as `000.000.000-00`. The mask is applied as far as the digits
+    # go and the check digits are not verified: use {valid?} for that.
     #
-    # This function takes a numbers-only CPF string as input and adds standard
-    # formatting visual aid symbols for display.
-    #
-    # @param cpf [String] A numbers-only CPF string.
-    # @param options [Hash] With at least one option the value is masked as far
-    #   as it goes, without being validated:
-    #   `pad:` (Boolean) left-pads with zeros to the full length;
-    #   `obfuscate:` (Boolean) hides digits with asterisks (***.000.000-**).
-    # @return [String, nil] A formatted CPF string with standard visual aid symbols,
-    #   nil if the input is invalid.
+    # @param cpf [String, Integer] A CPF, with or without formatting.
+    # @param options [Hash] `:pad` left-pads the digits with zeros to the full
+    #   length first; `:obfuscate` hides digits with asterisks
+    #   (`***.000.000-**`).
+    # @return [String] An empty string when there is no digit to format.
     #
     # @example
-    #   format_cpf("82178537464")   #=> "821.785.374-64"
-    #   format_cpf("55550207753")   #=> "555.502.077-53"
+    #   format_cpf("82178537464")             #=> "821.785.374-64"
+    #   format_cpf("8217")                    #=> "821.7"
+    #   format_cpf("8217", pad: true)         #=> "000.000.082-17"
+    #   format_cpf("82178537464", obfuscate: true)  #=> "***.785.374-**"
     def self.format_cpf(cpf, options = {})
-      return format_with_options(cpf, options) if options.is_a?(Hash) && !options.empty?
-
-      return nil unless valid?(cpf)
-
-      format('%s.%s.%s-%s',
-             cpf[0..2],
-             cpf[3..5],
-             cpf[6..8],
-             cpf[9..10])
+      pattern = Internal.option(options, :obfuscate) ? OBFUSCATED_PATTERN : PATTERN
+      Internal.mask(Internal.digits(cpf), pattern, Internal.option(options, :pad))
     end
 
     # OPERATIONS
@@ -144,16 +138,16 @@ module BrazilianUtils
     # This function does not verify the existence of the CPF; it only
     # validates the format of the string.
     #
-    # @param cpf [String] The CPF to be validated, an 11-digit string
+    # @param cpf [String] The CPF to be validated, with or without the mask.
     # @return [Boolean] true if the checksum digits match the base number, false otherwise.
     #
     # @example
-    #   valid?("82178537464")   #=> true
-    #   valid?("55550207753")   #=> true
-    #   valid?("00000000000")   #=> false
-    #   valid?("123.456.789-01")   #=> false (must be numbers only)
+    #   valid?("82178537464")     #=> true
+    #   valid?("821.785.374-64")  #=> true
+    #   valid?("00000000000")     #=> false
+    #   valid?("821785374-6-4")   #=> false (separators only go between the groups)
     def self.valid?(cpf)
-      cpf.is_a?(String) && validate(cpf)
+      cpf.is_a?(String) && FORMAT.match?(Internal.trim(cpf)) && validate(Internal.strip_separators(cpf))
     end
 
     # Generates a random valid CPF digit string.
@@ -231,47 +225,8 @@ module BrazilianUtils
     # @example
     #   parse("943.895.751-04")  #=> "94389575104"
     def self.parse(value)
-      return '' unless value.is_a?(String) || value.is_a?(Integer)
-
-      value.to_s.gsub(/\D/, '')[0, 11]
+      Internal.digits(value)[0, 11]
     end
-
-    # Masks a value following the format options: progressive mask, optional
-    # zero padding and optional obfuscation (`*` in the pattern hides a
-    # digit).
-    #
-    # @private
-    def self.format_with_options(value, options)
-      return '' unless value.is_a?(String) || (value.is_a?(Integer) && value.between?(0, 9_007_199_254_740_991))
-
-      digits = value.to_s.gsub(/\D/, '')
-      return '' if digits.empty?
-
-      pattern = option(options, :obfuscate) ? OBFUSCATED_PATTERN : PATTERN
-      digits = digits.rjust(pattern.count('0*'), '0') if option(options, :pad)
-      apply_pattern(digits, pattern)
-    end
-
-    # @private
-    def self.apply_pattern(digits, pattern)
-      result = +''
-      position = 0
-      pattern.each_char do |char|
-        break if position >= digits.length
-
-        slot = '0*'.include?(char)
-        result << (char == '0' ? digits[position] : char)
-        position += 1 if slot
-      end
-      result
-    end
-
-    # @private
-    def self.option(options, name)
-      options.key?(name) ? options[name] : options[name.to_s]
-    end
-
-    private_class_method :format_with_options, :apply_pattern, :option
 
     # Reads the fields of a CPF, masked (spaces, dots, hyphens and slashes
     # between the groups) or not.
