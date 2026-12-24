@@ -46,8 +46,13 @@ RSpec.describe BrazilianUtils::MunicipalityUtils do
       expect(described_class.list('ZZ')).to eq([])
     end
 
-    it 'is case-sensitive (lowercase state code returns empty)' do
-      expect(described_class.list('df')).to eq([])
+    it 'ignores case and spaces around the state code' do
+      expect(described_class.list(' df ')).to eq(described_class.list('DF'))
+    end
+
+    it 'sorts the municipalities with the same name by the state' do
+      codes = described_class.list.select { |row| row[:name] == 'Alto Alegre' }.map { |row| row[:stateCode] }
+      expect(codes).to eq(%w[RS RR SP])
     end
 
     it 'returns every municipality when no state is given' do

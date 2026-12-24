@@ -1,3 +1,5 @@
+require_relative 'internal'
+
 module BrazilianUtils
   # Utilities for formatting, validating, and generating Brazilian license plates.
   #
@@ -9,10 +11,19 @@ module BrazilianUtils
   # effort across Mercosul countries.
   module LicensePlateUtils
     # Pattern for old format license plates (LLLNNNN)
-    OLD_FORMAT_PATTERN = /^[A-Za-z]{3}[0-9]{4}$/.freeze
+    OLD_FORMAT_PATTERN = /\A[A-Z]{3}[0-9]{4}\z/.freeze
     
     # Pattern for Mercosul format license plates (LLLNLNN)
-    MERCOSUL_PATTERN = /^[A-Z]{3}\d[A-Z]\d{2}$/.freeze
+    MERCOSUL_PATTERN = /\A[A-Z]{3}\d[A-Z]\d{2}\z/.freeze
+
+    # A plate with separators only between the letters and the rest.
+    MASKED_PATTERN = /\A[[:space:]]*[A-Za-z]{3}#{Internal::SEPARATORS}[0-9A-Za-z]{4}[[:space:]]*\z/.freeze
+    private_constant :MASKED_PATTERN
+
+    # The 5th character of the plates made as Mercosul: A to J are the plates
+    # converted from the old pattern.
+    MERCOSUL_LETTERS = ('K'..'Z').to_a.freeze
+    private_constant :MERCOSUL_LETTERS
 
     # Converts an old pattern license plate (LLLNNNN) to Mercosul format (LLLNLNN).
     #
@@ -21,7 +32,7 @@ module BrazilianUtils
     #
     # @param license_plate [String] A string representing the old pattern license plate
     #
-    # @return [String, nil] The converted Mercosul license plate (LLLNLNN) or nil if invalid
+    # @return [String] The converted Mercosul license plate (LLLNLNN), empty if invalid
     #
     # @example
     #   convert_to_mercosul("ABC1234")
@@ -36,30 +47,22 @@ module BrazilianUtils
     #   convert_to_mercosul("ABC4*67")
     #   #=> ""
     def self.convert_to_mercosul(license_plate)
-      return '' unless license_plate.is_a?(String)
+      return '' unless get_format(license_plate) == 'LLLNNNN'
 
-      clean = remove_symbols(license_plate).upcase
-      return '' unless valid_old_format?(clean)
-
-      chars = clean.chars
-
-      # Convert the 5th character (index 4) - the first digit after the letters
-      # 0→A, 1→B, 2→C, etc.
-      chars[4] = ('A'.ord + chars[4].to_i).chr
-
-      chars.join
+      # Convert the 5th character (index 4): 0→A, 1→B, 2→C, etc.
+      plate = parse(license_plate)
+      plate[4] = ('A'.ord + plate[4].to_i).chr
+      plate
     end
 
-    # Formats a license plate into the correct pattern.
-    #
-    # This function receives a license plate in any pattern (LLLNNNN or LLLNLNN)
-    # and returns a formatted version:
+    # Formats a license plate into the correct pattern, as far as it goes:
     # - Old format: adds dash (ABC-1234)
     # - Mercosul format: uppercase without dash (ABC1D34)
     #
     # @param license_plate [String] A license plate string
     #
-    # @return [String, nil] The formatted license plate string or nil if invalid
+    # @return [String] The formatted license plate, or an empty string for what
+    #   cannot be the start of a plate
     #
     # @example
     #   format_license_plate("ABC1234")
@@ -68,25 +71,19 @@ module BrazilianUtils
     #   format_license_plate("abc1e34")
     #   #=> "ABC1E34" (Mercosul format, uppercase)
     #
-    #   format_license_plate("ABC-1234")
-    #   #=> "ABC-1234" (already formatted old format)
+    #   format_license_plate("ABC12")
+    #   #=> "ABC-12" (incomplete)
     #
-    #   format_license_plate("ABC123")
-    #   #=> nil (invalid)
+    #   format_license_plate("1234ABC")
+    #   #=> ""
     def self.format_license_plate(license_plate)
-      return nil unless license_plate.is_a?(String)
+      plate = parse(license_plate)
+      letters = plate[0, 3]
+      rest = plate[3..-1].to_s
+      return '' unless letters.match?(/\A[A-Z]{1,3}\z/)
+      return "#{letters}-#{rest}" if rest.match?(/\A\d{1,4}\z/)
 
-      clean = remove_symbols(license_plate).upcase
-
-      if valid_old_format?(clean)
-        # Old format: add dash after 3rd character
-        "#{clean[0..2]}-#{clean[3..-1]}"
-      elsif valid_mercosul?(clean)
-        # Mercosul format: just uppercase, no dash
-        clean
-      else
-        nil
-      end
+      rest.empty? || rest.match?(/\A\d[A-Z]\d{0,2}\z/) ? plate : ''
     end
 
     # Alias for format_license_plate
@@ -127,22 +124,18 @@ module BrazilianUtils
     #   is_valid("ABCD123")
     #   #=> false
     def self.is_valid(license_plate, type = nil)
-      return false unless license_plate.is_a?(String)
+      return false unless license_plate.is_a?(String) && MASKED_PATTERN.match?(license_plate)
 
-      clean = remove_symbols(license_plate)
-      # Dots and slashes are read only between the letters and the rest.
-      clean = clean.sub(%r{\A([A-Za-z]{3})[./]+}, '\1')
+      plate = parse(license_plate)
+      type = Internal.option(type, :format) if type.is_a?(Hash)
 
-      type = type[:format] || type['format'] if type.is_a?(Hash)
-      type_str = type.to_s if type
-
-      case type_str
+      case type.to_s
       when 'old_format', 'LLLNNNN'
-        valid_old_format?(clean)
+        OLD_FORMAT_PATTERN.match?(plate)
       when 'mercosul', 'LLLNLNN'
-        valid_mercosul?(clean)
+        MERCOSUL_PATTERN.match?(plate)
       else
-        valid_old_format?(clean) || valid_mercosul?(clean)
+        OLD_FORMAT_PATTERN.match?(plate) || MERCOSUL_PATTERN.match?(plate)
       end
     end
 
@@ -193,96 +186,31 @@ module BrazilianUtils
     #   get_format("ABCD123")
     #   #=> nil
     def self.get_format(license_plate)
-      return nil unless license_plate.is_a?(String)
+      return nil unless is_valid(license_plate)
 
-      clean = remove_symbols(license_plate)
-
-      if valid_old_format?(clean)
-        'LLLNNNN'
-      elsif valid_mercosul?(clean)
-        'LLLNLNN'
-      else
-        nil
-      end
+      OLD_FORMAT_PATTERN.match?(parse(license_plate)) ? 'LLLNNNN' : 'LLLNLNN'
     end
 
     # Generates a valid license plate in the given format.
     #
-    # In case no format is provided, it will return a license plate in the Mercosul format.
+    # @param format [String] 'LLLNNNN' for the old pattern. Anything else gives
+    #   the default, 'LLLNLNN', the Mercosul one, whose 5th character goes from K
+    #   to Z: A to J are the plates converted from the old pattern.
     #
-    # @param format [String] The desired format for the license plate.
-    #   'LLLNNNN' for the old pattern or 'LLLNLNN' for the Mercosul one.
-    #   Default is 'LLLNLNN'
-    #
-    # @return [String, nil] A randomly generated license plate number or nil if format is invalid
+    # @return [String] A randomly generated license plate number
     #
     # @example
     #   generate
-    #   #=> "ABC1D23" (Mercosul format by default)
-    #
-    #   generate('LLLNLNN')
-    #   #=> "XYZ2E45" (Mercosul format)
+    #   #=> "ABC1M23" (Mercosul format by default)
     #
     #   generate('LLLNNNN')
     #   #=> "ABC1234" (old format)
-    #
-    #   generate('invalid')
-    #   #=> nil
     def self.generate(format = 'LLLNLNN')
-      return nil unless format.is_a?(String)
-
-      format_upper = format.upcase
-
-      return nil unless ['LLLNLNN', 'LLLNNNN'].include?(format_upper)
-
-      generated = ''
-      
-      format_upper.each_char do |char|
-        if char == 'L'
-          # Generate random uppercase letter
-          generated += ('A'..'Z').to_a.sample
-        else  # char == 'N'
-          # Generate random digit
-          generated += rand(0..9).to_s
-        end
-      end
-
-      generated
+      letters = Array.new(3) { ('A'..'Z').to_a.sample }.join
+      digits = Array.new(4) { rand(10).to_s }
+      digits[1] = MERCOSUL_LETTERS.sample unless format == 'LLLNNNN'
+      letters + digits.join
     end
-
-    # Checks whether a string matches the old format of Brazilian license plate.
-    #
-    # Pattern: LLLNNNN (3 letters + 4 numbers)
-    #
-    # @param license_plate [String] The license plate to validate
-    #
-    # @return [Boolean] True if the plate matches old format, false otherwise
-    #
-    # @private
-    def self.valid_old_format?(license_plate)
-      return false unless license_plate.is_a?(String)
-
-      OLD_FORMAT_PATTERN.match?(license_plate.strip)
-    end
-
-    private_class_method :valid_old_format?
-
-    # Checks whether a string matches the Mercosul format of Brazilian license plate.
-    #
-    # Pattern: LLLNLNN (3 letters + 1 number + 1 letter + 2 numbers)
-    #
-    # @param license_plate [String] The license plate to validate
-    #
-    # @return [Boolean] True if the plate matches Mercosul format, false otherwise
-    #
-    # @private
-    def self.valid_mercosul?(license_plate)
-      return false unless license_plate.is_a?(String)
-
-      MERCOSUL_PATTERN.match?(license_plate.upcase.strip)
-    end
-
-    private_class_method :valid_mercosul?
 
     # Removes separators from a license plate, upper-cases it and caps it to
     # 7 characters.
@@ -297,7 +225,7 @@ module BrazilianUtils
     def self.parse(value)
       return '' unless value.is_a?(String)
 
-      remove_symbols(value).upcase[0, 7]
+      value.gsub(/[^0-9A-Za-z]/, '').upcase[0, 7]
     end
   end
 end

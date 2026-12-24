@@ -842,7 +842,7 @@
     },
     {
       "code": "2100",
-      "description": "Sociedade Mercantil de Capital e Indústria",
+      "description": "Sociedade Mercantil de Capital e Indústria (extinta pelo NCC/2002)",
       "category": {
         "code": "2",
         "description": "Entidades Empresariais"
@@ -870,8 +870,8 @@
         "description": "Entidades sem Fins Lucrativos"
       },
       "legacy": true,
-      "currentCode": "3301",
-      "note": "Retired; superseded by 3301 Organização Social (OS)."
+      "currentCode": "3069",
+      "note": "Retired; corresponds to 3069 Fundação Privada in the CONCLA correspondence table."
     },
     {
       "code": "3050",

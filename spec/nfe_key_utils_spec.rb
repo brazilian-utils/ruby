@@ -104,4 +104,33 @@ RSpec.describe BrazilianUtils::NfeKeyUtils do
       expect(described_class.is_valid("A#{key[1..]}")).to be false
     end
   end
+
+  describe 'the fields the check digit does not cover' do
+    # A key with another month, form of issue or code, and the right check digit.
+    def key(month: '04', model: '55', emission: '1', code: '00012345')
+      base = "3517#{month}58716523000119#{model}001000000012#{emission}#{code}"
+      base + described_class.send(:check_digit, base).to_s
+    end
+
+    it 'accepts the key they are changed from' do
+      expect(described_class.is_valid(key)).to be true
+    end
+
+    it 'checks the month' do
+      expect(described_class.is_valid(key(month: '00'))).to be false
+      expect(described_class.is_valid(key(month: '13'))).to be false
+    end
+
+    it 'checks the form of issue of each model' do
+      expect(described_class.is_valid(key(emission: '8'))).to be false
+      expect(described_class.is_valid(key(emission: '8', model: '57'))).to be true
+      expect(described_class.is_valid(key(emission: '2', model: '57'))).to be false
+    end
+
+    it 'refuses the codes the SEFAZ refuses, in the NF-e and in the NFC-e' do
+      expect(described_class.is_valid(key(code: '89012345'))).to be false
+      expect(described_class.is_valid(key(code: '89012345', model: '57'))).to be true
+      expect(described_class.is_valid(key(code: '87654321'))).to be true
+    end
+  end
 end
