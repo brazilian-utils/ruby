@@ -58,8 +58,19 @@ RSpec.describe BrazilianUtils::PixKeyUtils do
       expect(described_class.is_valid('11257245286')).to be false
     end
 
-    it 'rejects an email without a TLD' do
-      expect(described_class.is_valid('fulano@example')).to be false
+    it 'accepts an email without a TLD, as the DICT does' do
+      expect(described_class.is_valid('fulano@example')).to be true
+    end
+
+    it 'rejects an email the DICT refuses' do
+      ['ful ano@example.com', 'ação@example.com', 'fulano@-example.com', "#{'a' * 66}@example.com"].each do |email|
+        expect(described_class.is_valid(email)).to(be(false), email)
+      end
+    end
+
+    it 'rejects a phone or a document inside a text' do
+      expect(described_class.is_valid('Tel. (11) 98765-4321')).to be false
+      expect(described_class.is_valid('CPF 123.456.789-09')).to be false
     end
 
     it 'rejects a landline' do

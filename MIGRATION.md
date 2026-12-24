@@ -6,7 +6,8 @@ call gives the same answer in Ruby and in JavaScript. Coming from 0.2.0, read th
 sections of the modules you use: the tables show the result of the same call
 before and after.
 
-No public method was removed or renamed. Two rules explain most changes:
+The only public method removed is the helper `BoletoUtils.apply_mask`, and none was
+renamed. Two rules explain most changes:
 
 - `format*` only applies the mask, as far as the digits go. It no longer returns
   `nil` for an invalid value: it returns a string, empty when there is nothing to
@@ -309,3 +310,70 @@ The year is written as any other number.
 | --- | --- | --- |
 | `DateUtils.convert_date_to_text('01/01/1800')` | `"primeiro de janeiro de mil oitocentos"` | `"primeiro de janeiro de mil e oitocentos"` |
 | `DateUtils.convert_date_to_text('29/02/1500')` | `"vinte e nove de fevereiro de mil quinhentos"` | `""` |
+
+## Banks, boleto and Pix
+
+### BankAccountUtils
+
+A bank with a check digit rule of its own is only checked by it, with the sizes of
+its agency and account: the generic modulus 10 or 11 is for the other ones. `X` is
+only a digit of Banco do Brasil and `P` of Bradesco.
+
+| Call | 0.2.0 | Now |
+| --- | --- | --- |
+| `BankAccountUtils.is_valid(bankCode: '001', agency: '1234', account: '123456', digit: 'X')` | `true` | `false` |
+| `BankAccountUtils.is_valid(bankCode: '341', agency: '1234', account: '123456', digit: '0')` | `true` | `false` |
+| `BankAccountUtils.is_valid(bankCode: '001', agency: '1584', account: '0021016-9', digit: '6')` | `false` | `true` |
+
+### BoletoUtils
+
+The currency must be the real (9), except in a boleto of a bank known only by its
+ISPB, and the line cannot have letters. An incomplete line is formatted as far as
+it goes, and `pad:` always completes the 47 digits of a boleto de cobrança. The helper
+`apply_mask` was removed: use `format`.
+
+| Call | 0.2.0 | Now |
+| --- | --- | --- |
+| `BoletoUtils.is_valid('60757135008571297205909229083648919190488862573')` | `true` | `false` |
+| `BoletoUtils.is_valid('Boleto 00190000090114971860168524522114675860000102656')` | `true` | `false` |
+| `BoletoUtils.format('846', pad: true)` | `"00000.00000 00000.000000 00000.000000 0 00000000000084"` | `"00000.00000 00000.000000 00000.000000 0 00000000000846"` |
+
+### IBANUtils.parse
+
+A negative Integer, or one above 9.007.199.254.740.991, is not read.
+
+| Call | 0.2.0 | Now |
+| --- | --- | --- |
+| `IBANUtils.parse(-1)` | `"1"` | `""` |
+
+### PixKeyUtils
+
+A key is only the key: a text with a document or a phone in it is not one. The
+email follows the DICT, which does not ask for a TLD.
+
+| Call | 0.2.0 | Now |
+| --- | --- | --- |
+| `PixKeyUtils.get_info('fulano@example')` | `nil` | `{:type=>"email", :value=>"fulano@example"}` |
+| `PixKeyUtils.get_info('ação@example.com')` | `{:type=>"email", :value=>"ação@example.com"}` | `nil` |
+| `PixKeyUtils.get_info('CPF 123.456.789-09')` | `{:type=>"cpf", :value=>"12345678909"}` | `nil` |
+
+### PixPayloadUtils.is_valid and get_info
+
+The payload is checked in full: the key or the location, the sizes of the name (25)
+and of the city (15), the currency, the amount and the txid, which is mandatory
+(`***` when there is none).
+
+| Call | 0.2.0 | Now |
+| --- | --- | --- |
+| `PixPayloadUtils.is_valid('00020126580014br.gov.bcb.pix0136bee05743-4291-4f3c-9259-595df1307ba1520400005303986540510.005802BR5914Alexandre Lima6019Presidente Prudente62180514Um-Id-Qualquer6304D475')` | `true` | `false` |
+
+### PixPayloadUtils.generate
+
+The description goes in the merchant account, where `get_info` reads it, and a
+static payload has no point of initiation. The location is given with no
+`https://`. The texts are written in printable ASCII and cut to their size.
+
+| Call | 0.2.0 | Now |
+| --- | --- | --- |
+| `PixPayloadUtils.generate(key: '123.456.789-09', merchantName: 'Ana', merchantCity: 'Rio', description: 'Oi')` | `"00020101021126330014br.gov.bcb.pix0111123456789095204000053039865802BR5903Ana6003Rio62130503***0202Oi6304D3B4"` | `"00020126390014br.gov.bcb.pix0111123456789090202Oi5204000053039865802BR5903Ana6003Rio62070503***6304CB3A"` |
+| `PixPayloadUtils.generate(url: 'https://a.com/b', merchantName: 'Ana', merchantCity: 'Rio')` | `"00020101021226290014br.gov.bcb.pix2507a.com/b5204000053039865802BR5903Ana6003Rio6304DFDA"` | `nil` |
