@@ -44,6 +44,7 @@ module ApiContract
     'caepf.parse' => ->(a) { CAEPFUtils.parse(*a) },
 
     # cbo
+    'cbo.format' => ->(a) { CBOUtils.format(*a) },
     'cbo.get' => ->(a) { CBOUtils.get(*a) },
     'cbo.isValid' => ->(a) { CBOUtils.valid?(*a) },
     'cbo.parse' => ->(a) { CBOUtils.parse(*a) },
@@ -66,10 +67,21 @@ module ApiContract
     'certidao.isValid' => ->(a) { CertidaoUtils.valid?(*a) },
     'certidao.parse' => ->(a) { CertidaoUtils.parse(*a) },
 
+    # cest
+    'cest.format' => ->(a) { CESTUtils.format(*a) },
+    'cest.get' => ->(a) { CESTUtils.get(*a) },
+    'cest.isValid' => ->(a) { CESTUtils.valid?(*a) },
+    'cest.parse' => ->(a) { CESTUtils.parse(*a) },
+
     # cfop
+    'cfop.format' => ->(a) { CFOPUtils.format(*a) },
     'cfop.get' => ->(a) { CFOPUtils.get(*a) },
     'cfop.isValid' => ->(a) { CFOPUtils.valid?(*a) },
     'cfop.parse' => ->(a) { CFOPUtils.parse(*a) },
+
+    # classTrib
+    'classTrib.get' => ->(a) { ClassTribUtils.get(*a) },
+    'classTrib.isValid' => ->(a) { ClassTribUtils.valid?(*a) },
 
     # cnae
     'cnae.format' => ->(a) { CNAEUtils.format(*a) },
@@ -113,6 +125,10 @@ module ApiContract
 
     # cst
     'cst.isValid' => ->(a) { CSTUtils.valid?(*a) },
+
+    # cstIbsCbs
+    'cstIbsCbs.get' => ->(a) { CSTIBSCBSUtils.get(*a) },
+    'cstIbsCbs.isValid' => ->(a) { CSTIBSCBSUtils.valid?(*a) },
 
     # currency
     'currency.convertToWords' => ->(a) { CurrencyUtils.convert_real_to_text(*a) },
@@ -161,6 +177,12 @@ module ApiContract
     # municipality
     'municipality.getByCode' => ->(a) { MunicipalityUtils.get_by_code(*a) },
     'municipality.list' => ->(a) { MunicipalityUtils.list(*a) },
+
+    # nbs
+    'nbs.format' => ->(a) { NBSUtils.format(*a) },
+    'nbs.get' => ->(a) { NBSUtils.get(*a) },
+    'nbs.isValid' => ->(a) { NBSUtils.valid?(*a) },
+    'nbs.parse' => ->(a) { NBSUtils.parse(*a) },
 
     # ncm
     'ncm.format' => ->(a) { NCMUtils.format(*a) },
@@ -214,12 +236,22 @@ module ApiContract
     'renavam.generate' => ->(a) { RENAVAMUtils.generate(*a) },
     'renavam.isValid' => ->(a) { RENAVAMUtils.valid?(*a) },
 
+    # serviceItem
+    'serviceItem.get' => ->(a) { ServiceItemUtils.get(*a) },
+    'serviceItem.isValid' => ->(a) { ServiceItemUtils.valid?(*a) },
+
     # state
     'state.getByIbgeCode' => ->(a) { StateUtils.get_by_ibge_code(*a) },
     'state.getCodeByName' => ->(a) { StateUtils.get_code_by_name(*a) },
     'state.getNameByCode' => ->(a) { StateUtils.get_name_by_code(*a) },
     'state.getTimezone' => ->(a) { StateUtils.get_timezone(*a) },
     'state.list' => ->(a) { StateUtils.list(*a) },
+
+    # suframa
+    'suframa.format' => ->(a) { SUFRAMAUtils.format(*a) },
+    'suframa.generate' => ->(a) { SUFRAMAUtils.generate(*a) },
+    'suframa.isValid' => ->(a) { SUFRAMAUtils.valid?(*a) },
+    'suframa.parse' => ->(a) { SUFRAMAUtils.parse(*a) },
 
     # text
     'text.capitalize' => ->(a) { TextUtils.capitalize(*a) },

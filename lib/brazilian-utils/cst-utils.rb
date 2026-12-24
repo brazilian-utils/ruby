@@ -38,9 +38,9 @@ module BrazilianUtils
 
     # Checks whether a CST code is valid for a tax.
     #
-    # @param value [String, Integer] A string or a non-negative integer. The
-    #   3-digit ICMS form (origin + Tabela B code) may have a single
-    #   separator right after the origin digit (e.g. `"1-10"`). A single
+    # @param value [String, Numeric] A string or a non-negative integer. The
+    #   3-digit ICMS form (origin + Tabela B code) may have
+    #   separators right after the origin digit (e.g. `"1-10"`). A single
     #   digit is padded to the 3-digit ICMS form; a 2-digit string is
     #   checked as a Tabela B / IPI / PIS-COFINS code.
     # @param options [Hash] `:tax` picks the table: `"icms"`, `"ipi"`,
@@ -50,7 +50,7 @@ module BrazilianUtils
     def self.is_valid(value, options = {})
       return false if value.nil?
 
-      tax = (options[:tax] || options['tax']).to_s.downcase
+      tax = (options.is_a?(Hash) ? options[:tax] || options['tax'] : nil).to_s.downcase
       tax = nil if tax.empty? || !%w[icms ipi pis cofins].include?(tax)
 
       raw = value.to_s.strip
@@ -89,8 +89,8 @@ module BrazilianUtils
         [raw.rjust(3, '0'), nil]
       when /\A\d{3}\z/
         [raw, nil]
-      when /\A\d[-.]\d{2}\z/
-        [raw[0] + raw[2, 2], nil]
+      when %r{\A\d[\s.\-/]+\d{2}\z}
+        [raw[0] + raw[-2, 2], nil]
       when /\A\d{2}\z/
         [nil, raw]
       else
