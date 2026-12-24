@@ -101,3 +101,99 @@ string, because its 32 digits do not fit a number in every language.
 | `CertidaoUtils.is_valid(10453901552013100012021000012321)` | `true` | `false` |
 | `CertidaoUtils.is_valid('1-0453901552013100012021000012321')` | `true` | `false` |
 | `CreditCardUtils.is_valid('4111111111111111-')` | `true` | `false` |
+
+## Codes, tables, legal processes, license plates and DF-e keys
+
+### NCMUtils, CNAEUtils, CFOPUtils, CBOUtils and LegalNatureUtils
+
+A number is read as a code only when it is a non-negative integer. A legal
+nature has separators only before its last digit.
+
+| Call | 0.2.0 | Now |
+| --- | --- | --- |
+| `NCMUtils.format(8471.3)` | `"8471.3"` | `""` |
+| `NCMUtils.parse(-84713012)` | `"84713012"` | `""` |
+| `CNAEUtils.format(-6201501)` | `"6201-5/01"` | `""` |
+| `CFOPUtils.parse(-5102)` | `"5102"` | `""` |
+| `LegalNatureUtils.is_valid('20.62')` | `true` | `false` |
+
+### The CFOP descriptions
+
+Four descriptions become the ones the CONFAZ publishes, as in the JavaScript
+library: 5605 ("de outro estabelecimento", it was "para outro"), 5659 and 6659
+("de terceiro", it was "de terceiros") and 6112 ("de Terceiros", with the capital
+letter of the source).
+
+### The CBO and legal nature tables
+
+The CBO table is exactly the one of the Ministério do Trabalho: 22 occupations it
+withdrew are gone, and the titles are the ones it publishes. The retired legal
+natures follow the correspondence tables of the CONCLA, and `list` with the
+retired codes comes in the order of the codes.
+
+| Call | 0.2.0 | Now |
+| --- | --- | --- |
+| `CBOUtils.is_valid('322105')` | `true` | `false` |
+| `CBOUtils.get('114205')` | `{:code=>"114205", :description=>"Dirigentes de entidades de trabalhadores"}` | `{:code=>"114205", :description=>"Dirigente de entidade de trabalhadores"}` |
+| `LegalNatureUtils.get('3042')[:currentCode]` | `"3301"` | `"3069"` |
+| `LegalNatureUtils.get_description('2100')` | `"Sociedade Mercantil de Capital e Indústria"` | `"Sociedade Mercantil de Capital e Indústria (extinta pelo NCC/2002)"` |
+
+### CSTUtils, BankUtils, MunicipalityUtils and RegistroProfissionalUtils
+
+With `tax: 'icms'`, a CST may come without the digit of the origin. The `tax` is in
+lower case: any other value reads every table. The council is
+one of `OAB`, `CRM`, `CRO`, `CRP` and `CRC`, in capitals. Municipalities with the
+same name are sorted by state.
+
+| Call | 0.2.0 | Now |
+| --- | --- | --- |
+| `CSTUtils.is_valid('00', tax: 'icms')` | `false` | `true` |
+| `CSTUtils.is_valid('07', tax: 'IPI')` | `false` | `true` |
+| `BankUtils.get_by_ispb('60.701.190*')` | `nil` | `{:code=>"341", :ispb=>"60701190", :name=>"ITAÚ UNIBANCO S.A."}` |
+| `MunicipalityUtils.get_by_code(-3550308)` | `{:code=>"3550308", :name=>"São Paulo", :stateCode=>"SP"}` | `nil` |
+| `MunicipalityUtils.list('df')` | `[]` | `[{:code=>"5300108", :name=>"Brasília", :stateCode=>"DF"}]` |
+| `RegistroProfissionalUtils.is_valid(value: '123456/SP', council: 'oab')` | `true` | `false` |
+
+### LegalProcessUtils
+
+A number is valid when its tribunal is one Resolução CNJ 65/2008 gives to the
+segment. The table of units of origin (`foros`) of the gem is gone, along with
+`LegalProcessUtils::DATA_FILE`: each tribunal codifies its own units, so numbers
+with a unit out of that table are now valid.
+
+| Call | 0.2.0 | Now |
+| --- | --- | --- |
+| `LegalProcessUtils.format_legal_process('12345678')` | `nil` | `"1234567-8"` |
+| `LegalProcessUtils.format_legal_process('0002080-25.2012.5.15.0049')` | `nil` | `"0002080-25.2012.5.15.0049"` |
+| `LegalProcessUtils.is_valid('0002080/25 2012.5.15.0049')` | `false` | `true` |
+| `LegalProcessUtils.is_valid('6847650-61.2023.3.03.0000')` | `true` | `false` |
+
+### LicensePlateUtils
+
+`generate` makes Mercosul plates with a letter from K to Z in the 5th position,
+because A to J are the plates converted from the old pattern. An unknown format
+gives a Mercosul plate instead of `nil`.
+
+| Call | 0.2.0 | Now |
+| --- | --- | --- |
+| `LicensePlateUtils.format_license_plate('ABC12')` | `nil` | `"ABC-12"` |
+| `LicensePlateUtils.format_license_plate('1234ABC')` | `nil` | `""` |
+| `LicensePlateUtils.is_valid('ABC 1234')` | `false` | `true` |
+| `LicensePlateUtils.is_valid('AB-C1234')` | `true` | `false` |
+| `LicensePlateUtils.is_valid("ABC1234\nABC")` | `true` | `false` |
+| `LicensePlateUtils.get_format('ABC.1234')` | `nil` | `"LLLNNNN"` |
+| `LicensePlateUtils.parse('ABC 1D23')` | `"ABC 1D2"` | `"ABC1D23"` |
+| `LicensePlateUtils.generate('invalid').class` | `NilClass` | `String` |
+
+### NfeKeyUtils
+
+The month, the form of issue of each model and the list of codes the SEFAZ refuses
+are checked. Separators go between groups of 4, not anywhere.
+
+| Call | 0.2.0 | Now |
+| --- | --- | --- |
+| `NfeKeyUtils.is_valid("35171358716523000119550010000000121000123457")` | `true` | `false` |
+| `NfeKeyUtils.is_valid("35170458716523000119570010000000122000123453")` | `true` | `false` |
+| `NfeKeyUtils.is_valid("35170458716523000119550010000000121876543215")` | `false` | `true` |
+| `NfeKeyUtils.is_valid("3-5170458716523000119550010000000121000123458")` | `true` | `false` |
+| `NfeKeyUtils.format("3517045871652300011955001000000012100012345899")` | `"3517 0458 7165 2300 0119 5500 1000 0000 1210 0012 3458 99"` | `"3517 0458 7165 2300 0119 5500 1000 0000 1210 0012 3458"` |

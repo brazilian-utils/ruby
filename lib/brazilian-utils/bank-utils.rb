@@ -1,4 +1,5 @@
 require 'json'
+require_relative 'internal'
 
 module BrazilianUtils
   # Utilities for looking up Brazilian banks by COMPE code or ISPB, sourced
@@ -41,10 +42,11 @@ module BrazilianUtils
     # @param value [String, Integer] With or without leading zeros.
     # @return [Hash, nil]
     def self.get_by_ispb(value)
-      return nil if value.nil?
+      return nil unless Internal.code?(value)
 
-      str = value.is_a?(String) ? value.gsub(%r{[\s.\-/]}, '') : value.to_s
-      return nil unless str.match?(/\A\d+\z/)
+      # An ISPB is alphanumeric, like the CNPJ it comes from.
+      str = value.to_s.gsub(/[^0-9A-Za-z]/, '').upcase
+      return nil if str.empty?
 
       padded = str.rjust(8, '0')
       row = load_data.find { |r| r['ispb'] == padded }

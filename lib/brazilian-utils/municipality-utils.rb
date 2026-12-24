@@ -1,6 +1,8 @@
 require 'json'
 require_relative 'area-code-utils'
 require_relative 'text-utils'
+require_relative 'internal'
+require_relative 'state-utils'
 
 module BrazilianUtils
   # Utilities for looking up Brazilian municipalities by IBGE code, sourced
@@ -27,32 +29,32 @@ module BrazilianUtils
     # @param code [String, Integer]
     # @return [Hash, nil]
     def self.get_by_code(code)
-      return nil if code.nil?
-
-      str = code.to_s.gsub(/\D/, '')
+      str = Internal.digits(code)
       return nil unless str.length == 7
 
       row = load_data.find { |r| r['code'] == str }
       row && to_symbolized(row)
     end
 
-    # Returns Brazilian municipalities, sorted by name (pt-BR collation).
+    # Returns Brazilian municipalities, sorted by name (pt-BR collation) and,
+    # for the same name, by the name of the state.
     #
     # @param state_code [String, nil] Only that state's municipalities; when
     #   omitted, every municipality. An empty or unknown code returns an
-    #   empty list (matching is case-sensitive).
+    #   empty list. Letter case and spaces around it are ignored.
     # @return [Array<Hash>]
     def self.list(state_code = nil)
       rows = load_data
 
       unless state_code.nil?
-        return [] unless state_code.is_a?(String) && !state_code.empty?
+        return [] unless state_code.is_a?(String)
 
+        state_code = Internal.trim(state_code).upcase
         rows = rows.select { |r| r['stateCode'] == state_code }
       end
 
       rows
-        .sort_by { |r| TextUtils.remove_accents(r['name']).downcase }
+        .sort_by { |r| [collation_key(r['name']), r['name'], state_order[r['stateCode']]] }
         .map { |r| to_symbolized(r) }
     end
 
@@ -97,6 +99,19 @@ module BrazilianUtils
       TextUtils.remove_accents(name).gsub(/\s+/, ' ').strip.upcase
     end
 
+    # Accents and letter case do not count; a space comes before a hyphen, which
+    # comes before an apostrophe, and all of them before the letters.
+    #
+    # @private
+    def self.collation_key(name)
+      TextUtils.remove_accents(name).downcase.tr(" \\-'’", "\x01\x02\x03\x03")
+    end
+
+    # @private
+    def self.state_order
+      @state_order ||= StateUtils.list.each_with_index.to_h { |state, index| [state[:code], index] }
+    end
+
     # Codes by state and normalized name; the first municipality listed wins.
     #
     # @private
@@ -113,6 +128,6 @@ module BrazilianUtils
       @area_code_index ||= load_data.group_by { |row| AreaCodeUtils.get_by_municipality_code(row['code']) }
     end
 
-    private_class_method :normalize_name, :code_index, :area_code_index
+    private_class_method :collation_key, :state_order, :normalize_name, :code_index, :area_code_index
   end
 end

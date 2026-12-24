@@ -1,3 +1,5 @@
+require_relative 'internal'
+
 module BrazilianUtils
   # Utilities for checking the *structure* of a professional council
   # registration number (OAB, CRM, CRO, CRP or CRC). This never validates a
@@ -37,7 +39,7 @@ module BrazilianUtils
       return false unless params.is_a?(Hash)
 
       value = params[:value] || params['value']
-      council = (params[:council] || params['council']).to_s.upcase
+      council = Internal.option(params, :council)
       expected_state = params[:state] || params['state'] || params[:stateCode] || params['stateCode']
 
       return false unless value.is_a?(String) && value.match?(%r{\A[0-9A-Za-z\s.\-/]+\z})
