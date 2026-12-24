@@ -296,4 +296,11 @@ RSpec.describe BrazilianUtils::EmailUtils do
       expect(described_class.valid?('invalid')).to be false
     end
   end
+
+  describe 'an internationalized TLD' do
+    it 'is valid in its ASCII form' do
+      expect(described_class.is_valid('user@example.xn--p1ai')).to be true
+      expect(described_class.is_valid('user@example.xn--')).to be false
+    end
+  end
 end

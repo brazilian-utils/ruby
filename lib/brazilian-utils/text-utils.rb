@@ -28,8 +28,8 @@ module BrazilianUtils
     # company name or address is written.
     #
     # @param value [String] The text to capitalize.
-    # @param options [Hash] `:prepositions` and `:designations` replace the
-    #   default lists.
+    # @param options [Hash] `:prepositions` (or `:lowerCaseWords`) and
+    #   `:designations` (or `:upperCaseWords`) replace the default lists.
     # @return [String] The capitalized text, or an empty string for empty
     #   input.
     #
@@ -41,8 +41,9 @@ module BrazilianUtils
       return '' unless value.is_a?(String)
       return '' if value.strip.empty?
 
-      prepositions = (options[:prepositions] || options['prepositions'] || DEFAULT_PREPOSITIONS).map(&:downcase)
-      designations = (options[:designations] || options['designations'] || DEFAULT_DESIGNATIONS).map(&:upcase)
+      options = {} unless options.is_a?(Hash)
+      prepositions = word_list(options, %w[prepositions lowerCaseWords], DEFAULT_PREPOSITIONS).map(&:downcase)
+      designations = word_list(options, %w[designations upperCaseWords], DEFAULT_DESIGNATIONS).map(&:upcase)
 
       collapsed = value.strip.gsub(/\s+/, ' ')
       tokens = collapsed.scan(WORD_OR_SEPARATOR_REGEX)
@@ -66,7 +67,7 @@ module BrazilianUtils
           next
         end
 
-        if designations.include?(upcase_token)
+        if designations.include?(upcase_token) && !pronoun?(upcase_token, tokens[(i + 1)..-1], designations)
           tokens[i] = upcase_token
           next
         end
@@ -99,7 +100,26 @@ module BrazilianUtils
     def self.remove_accents(value)
       return '' unless value.is_a?(String)
 
-      value.unicode_normalize(:nfd).gsub(/[̀-ͯ]/, '')
+      value.unicode_normalize(:nfd).gsub(/\p{M}/, '')
     end
+
+    # Reads a list of words from the first of the keys that has one.
+    #
+    # @private
+    def self.word_list(options, keys, default)
+      lists = keys.flat_map { |key| [options[key.to_sym], options[key]] }
+      lists.find { |list| list.is_a?(Array) }&.grep(String) || default
+    end
+
+    # Whether a listed "ME" is the pronoun rather than the company size: it is
+    # when a word that is not a designation comes after it.
+    #
+    # @private
+    def self.pronoun?(word, following, designations)
+      next_word = following.find { |token| token.match?(/[\p{L}\p{N}]/) }
+      word == 'ME' && !next_word.nil? && !designations.include?(next_word.upcase)
+    end
+
+    private_class_method :word_list, :pronoun?
   end
 end

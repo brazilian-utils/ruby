@@ -64,4 +64,17 @@ RSpec.describe BrazilianUtils::TextUtils do
       expect(described_class.remove_accents(nil)).to eq('')
     end
   end
+
+  describe 'lowerCaseWords and upperCaseWords' do
+    it 'are the same as prepositions and designations' do
+      expect(described_class.capitalize('doc da empresa ab', upperCaseWords: %w[DOC AB])).to eq('DOC da Empresa AB')
+      expect(described_class.capitalize('josé não ama MARIA', lowerCaseWords: %w[não ama])).to eq('José não ama Maria')
+      expect(described_class.capitalize('fulano me liga', upperCaseWords: %w[ME])).to eq('Fulano Me Liga')
+      expect(described_class.capitalize('fulano me', upperCaseWords: %w[ME])).to eq('Fulano ME')
+    end
+  end
+
+  it 'ignores options that are not a Hash' do
+    expect(described_class.capitalize('fulano DE tal', nil)).to eq('Fulano de Tal')
+  end
 end
