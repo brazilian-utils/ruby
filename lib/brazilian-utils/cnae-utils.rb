@@ -29,8 +29,8 @@ module BrazilianUtils
     private_class_method :apply_mask
 
     # Normalizes a CNAE value to its bare 7 digits: bare digits (string or
-    # integer) are left-padded with zeros to 7; the `NNNN-N/NN` mask is
-    # read as written. Any other string is rejected.
+    # integer) are left-padded with zeros to 7; the groups of the
+    # `NNNN-N/NN` mask may be apart by any run of separators. Any other string is rejected.
     #
     # @private
     def self.normalize(value)
@@ -41,7 +41,7 @@ module BrazilianUtils
       raw = value.strip
       return raw.rjust(7, '0') if raw.match?(/\A\d+\z/)
 
-      m = raw.match(%r{\A(\d{4})-(\d)/(\d{2})\z})
+      m = raw.match(%r{\A(\d{4})[\s.\-/]*(\d)[\s.\-/]*(\d{2})\z})
       m && "#{m[1]}#{m[2]}#{m[3]}"
     end
 
@@ -51,7 +51,7 @@ module BrazilianUtils
     # applied as far as the digits go (only the structure changes — use
     # {is_valid} to check the code).
     #
-    # @param value [String, Integer]
+    # @param value [String, Numeric]
     # @param options [Hash] `:pad` left-pads with zeros to 7 digits first.
     # @return [String] An empty string when there is no digit at all.
     def self.format(value, options = {})
@@ -64,7 +64,7 @@ module BrazilianUtils
 
     # Checks whether a CNAE subclass code exists in the table.
     #
-    # @param value [String, Integer]
+    # @param value [String, Numeric]
     # @return [Boolean]
     def self.is_valid(value)
       code = normalize(value)
@@ -80,7 +80,7 @@ module BrazilianUtils
     # Looks a CNAE subclass code up and returns its (bare, 7-digit) code
     # and official description.
     #
-    # @param value [String, Integer]
+    # @param value [String, Numeric]
     # @return [Hash, nil]
     def self.get(value)
       code = normalize(value)
@@ -93,7 +93,7 @@ module BrazilianUtils
     # Removes CNAE formatting and keeps only digits, capped to 7 digits
     # (nothing is left-padded).
     #
-    # @param value [String, Integer]
+    # @param value [String, Numeric]
     # @return [String]
     def self.parse(value)
       return '' unless value.is_a?(String) || value.is_a?(Integer)
