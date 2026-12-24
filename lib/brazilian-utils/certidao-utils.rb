@@ -1,3 +1,5 @@
+require_relative 'internal'
+
 module BrazilianUtils
   # Utilities for the matrícula of a certidão de registro civil (art. 473
   # of the Código Nacional de Normas da Corregedoria Nacional de Justiça):
@@ -18,22 +20,10 @@ module BrazilianUtils
     }.freeze
 
     FIELD_SIZES = [6, 2, 2, 4, 1, 5, 3, 7, 2].freeze
+    PATTERN = '000000 00 00 0000 0 00000 000 0000000 00'
+    FORMAT = Internal.layout(*FIELD_SIZES)
+    private_constant :PATTERN, :FORMAT
     FIELD_KEYS = %i[registryCns acervo service year type book page term checkDigits].freeze
-
-    # @private
-    def self.apply_mask(digits, group_sizes, separators)
-      chunks = []
-      idx = 0
-      group_sizes.each do |size|
-        break if idx >= digits.length
-
-        chunks << digits[idx, size]
-        idx += size
-      end
-      chunks.each_with_index.map { |c, i| i.zero? ? c : "#{separators[i - 1]}#{c}" }.join
-    end
-
-    private_class_method :apply_mask
 
     # Formats a matrícula into the printed groups (6-2-2-4-1-5-3-7-2),
     # separated by spaces, applied as far as the digits go.
@@ -42,11 +32,7 @@ module BrazilianUtils
     # @param options [Hash] `:pad` left-pads with zeros to 32 digits first.
     # @return [String]
     def self.format(value, options = {})
-      digits = value.to_s.gsub(/\D/, '')
-      digits = digits.rjust(32, '0') if options[:pad] || options['pad']
-      return '' if digits.empty?
-
-      apply_mask(digits, FIELD_SIZES, [' '] * 8)
+      Internal.mask(Internal.digits(value), PATTERN, Internal.option(options, :pad))
     end
 
     # Removes the formatting of a certidão matrícula and keeps only
@@ -55,9 +41,7 @@ module BrazilianUtils
     # @param value [String, Integer]
     # @return [String]
     def self.parse(value)
-      return '' unless value.is_a?(String) || value.is_a?(Integer)
-
-      value.to_s.gsub(/\D/, '')[0, 32]
+      Internal.digits(value)[0, 32]
     end
 
     # @private
@@ -75,19 +59,14 @@ module BrazilianUtils
 
     private_class_method :check_digit
 
-    # @private
+    # The digits of a matrícula, or nil when it is not a string with the nine
+    # groups in place.
     #
-    # Only digits and the separators {space, '.', '-', '/'} are accepted
-    # anywhere in the string; any other character makes the whole value
-    # invalid. Returns the digits-only string, or nil when the input isn't
-    # a String/Integer or contains a disallowed character.
+    # @private
     def self.clean_for_validation(value)
-      return nil unless value.is_a?(String) || value.is_a?(Integer)
+      return nil unless value.is_a?(String) && FORMAT.match?(Internal.trim(value))
 
-      raw = value.to_s
-      return nil unless raw.match?(%r{\A[\d\s.\-/]*\z})
-
-      raw.gsub(%r{[\s.\-/]}, '')
+      Internal.digits(value)
     end
 
     private_class_method :clean_for_validation
@@ -109,9 +88,8 @@ module BrazilianUtils
     # Checks whether a certidão matrícula is structurally valid and its 2
     # modulus-11 check digits match.
     #
-    # @param value [String, Integer] The matrícula, bare or separated by
-    #   any mix of space, `.`, `-` or `/`. Any other character (a letter,
-    #   for instance) anywhere in the value makes it invalid.
+    # @param value [String] The matrícula, bare or with any mix of space, `.`,
+    #   `-` or `/` between its groups. Any other character makes it invalid.
     # @param options [Hash] `:accept` an optional Array narrowing which
     #   book-type codes (as the raw digit string, e.g. `"1"`) or names
     #   (e.g. `"birth"`) are accepted; defaults to accepting all of 1-9.
@@ -119,13 +97,12 @@ module BrazilianUtils
     def self.is_valid(value, options = {})
       digits = clean_for_validation(value)
       return false unless digits
-      return false unless digits.match?(/\A\d{32}\z/)
 
       raw = extract_fields(digits)
       return false unless raw[:service] == '55'
       return false unless BOOK_TYPES.key?(raw[:type])
 
-      accept = options[:accept] || options['accept']
+      accept = Internal.option(options, :accept)
       if accept
         accepted = Array(accept).map(&:to_s)
         return false unless accepted.include?(raw[:type]) || accepted.include?(BOOK_TYPES[raw[:type]])

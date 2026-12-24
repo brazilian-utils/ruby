@@ -1,27 +1,25 @@
+require_relative 'internal'
+
 module BrazilianUtils
   # Utilities for validating a payment card number (credit or debit) by its
   # structure and Luhn check digit. No brand detection, issuer range
   # lookup, expiry or CVV check is performed.
   module CreditCardUtils
+    FORMAT = %r{\A\d+(?:[[:space:].\-/]+\d+)*\z}.freeze
+    private_constant :FORMAT
+
     # Validates a payment card number: 12 to 19 digits and a Luhn check
     # digit.
     #
     # @param value [String, Integer] Whitespace, `.`, `-` and `/` are
-    #   allowed anywhere between the digits; letters make it invalid. Pass
-    #   a large number as a string to avoid floating-point precision loss.
+    #   allowed between the digits, not around them; letters make it invalid.
     # @return [Boolean] A number whose digits are all the same is rejected
     #   even though it passes Luhn.
     def self.is_valid(value)
-      return false unless value.is_a?(String) || value.is_a?(Integer)
+      return false unless Internal.code?(value) && FORMAT.match?(Internal.trim(value))
 
-      raw = value.to_s.strip
-      return false unless raw.match?(%r{\A[\d\s.\-/]+\z})
-
-      digits = raw.gsub(%r{[\s.\-/]}, '')
-      return false unless digits.match?(/\A\d{12,19}\z/)
-      return false if digits.chars.uniq.length == 1
-
-      luhn_valid?(digits)
+      digits = Internal.digits(value)
+      digits.length.between?(12, 19) && digits.chars.uniq.length > 1 && luhn_valid?(digits)
     end
 
     class << self

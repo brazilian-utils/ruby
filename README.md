@@ -76,6 +76,8 @@ gem 'br-utils'
 bundle install
 ```
 
+Atualizando a partir da 0.2.0? Veja o [guia de migração](MIGRATION.md) (em inglês).
+
 ### 🚀 Uso Rápido
 
 ```ruby
@@ -127,7 +129,7 @@ BrazilianUtils::CNPJUtils.generate(version: 2)  # => "12ABC345000188" (alfanumé
 require 'brazilian-utils/ie-utils'
 BrazilianUtils::IEUtils.is_valid(value: '110042490114', stateCode: 'SP')  # => true
 BrazilianUtils::IEUtils.is_valid('110042490114', 'SP')  # => true
-BrazilianUtils::IEUtils.is_valid('12345678', 'RJ')  # => true
+BrazilianUtils::IEUtils.is_valid('12345674', 'RJ')  # => true
 
 # CEP
 require 'brazilian-utils/cep-utils'
@@ -441,6 +443,8 @@ gem 'br-utils'
 bundle install
 ```
 
+Upgrading from 0.2.0? Read the [migration guide](MIGRATION.md).
+
 ### 🚀 Quick Start
 
 ```ruby
@@ -492,7 +496,7 @@ BrazilianUtils::CNPJUtils.generate(version: 2)  # => "12ABC345000188" (alphanume
 require 'brazilian-utils/ie-utils'
 BrazilianUtils::IEUtils.is_valid(value: '110042490114', stateCode: 'SP')  # => true
 BrazilianUtils::IEUtils.is_valid('110042490114', 'SP')  # => true
-BrazilianUtils::IEUtils.is_valid('12345678', 'RJ')  # => true
+BrazilianUtils::IEUtils.is_valid('12345674', 'RJ')  # => true
 
 # CEP (Postal Code)
 require 'brazilian-utils/cep-utils'

@@ -1,5 +1,11 @@
+require_relative 'internal'
+
 module BrazilianUtils
   module CNHUtils
+    PATTERN = '000000000-00'
+    OBFUSCATED_PATTERN = '***000000-**'
+    private_constant :PATTERN, :OBFUSCATED_PATTERN
+
     # Validates the registration number for the Brazilian CNH (Carteira Nacional de Habilitação)
     # that was created in 2022.
     #
@@ -7,7 +13,7 @@ module BrazilianUtils
     # This function checks if the given CNH is valid based on the format and allowed characters,
     # verifying the verification digits.
     #
-    # @param cnh [String] CNH string (symbols will be ignored).
+    # @param cnh [String] CNH string, with or without separators.
     # @return [Boolean] true if CNH has a valid format, false otherwise.
     #
     # @example
@@ -16,13 +22,11 @@ module BrazilianUtils
     #   valid?("98765432100")      #=> true
     #   valid?("987654321-00")     #=> true
     def self.valid?(cnh)
-      return false unless cnh
+      return false unless cnh.is_a?(String)
 
-      # Clean the input and check for numbers only
-      clean_cnh = cnh.to_s.gsub(/\D/, '')
-
-      return false if clean_cnh.empty?
-      return false if clean_cnh.length != 11
+      # Only separators may be mixed with the digits
+      clean_cnh = Internal.strip_separators(cnh)
+      return false unless clean_cnh.match?(/\A\d{11}\z/)
 
       # Reject sequences as "00000000000", "11111111111", etc.
       return false if clean_cnh == clean_cnh[0] * 11
@@ -96,15 +100,8 @@ module BrazilianUtils
     # @example
     #   format("00000000119")  #=> "000000001-19"
     def self.format(value, options = {})
-      digits = value.to_s.gsub(/\D/, '')
-      digits = digits.rjust(11, '0') if options[:pad] || options['pad']
-      if options[:obfuscate] || options['obfuscate']
-        digits = digits[0, 11]
-        digits = digits.each_char.with_index.map { |digit, i| i.between?(3, 8) ? digit : '*' }.join
-      end
-      return digits if digits.length <= 9
-
-      "#{digits[0, 9]}-#{digits[9..-1]}"
+      pattern = Internal.option(options, :obfuscate) ? OBFUSCATED_PATTERN : PATTERN
+      Internal.mask(Internal.digits(value), pattern, Internal.option(options, :pad))
     end
 
     # Removes CNH formatting and keeps only digits, capped to 11 digits.
@@ -115,9 +112,7 @@ module BrazilianUtils
     # @example
     #   parse("000000001-19")  #=> "00000000119"
     def self.parse(value)
-      return '' unless value.is_a?(String) || value.is_a?(Integer)
-
-      value.to_s.gsub(/\D/, '')[0, 11]
+      Internal.digits(value)[0, 11]
     end
 
     # Generates a valid random CNH number (11 digits, unformatted).

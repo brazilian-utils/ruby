@@ -64,8 +64,9 @@ RSpec.describe BrazilianUtils::RENAVAMUtils do
         expect(described_class.is_valid_renavam(nil)).to be false
       end
 
-      it 'rejects numeric input' do
-        expect(described_class.is_valid_renavam(86769597308)).to be false
+      it 'rejects numbers that are not a code' do
+        expect(described_class.is_valid_renavam(-86769597308)).to be false
+        expect(described_class.is_valid_renavam(86769597308.5)).to be false
       end
 
       it 'rejects RENAVAM with all same digits (00000000000)' do
@@ -222,37 +223,6 @@ RSpec.describe BrazilianUtils::RENAVAMUtils do
     end
   end
 
-  describe 'format validation' do
-    it 'validates correct format' do
-      expect(described_class.send(:validate_renavam_format, '12345678901')).to be true
-    end
-
-    it 'rejects non-string input' do
-      expect(described_class.send(:validate_renavam_format, 12345678901)).to be false
-    end
-
-    it 'rejects wrong length' do
-      expect(described_class.send(:validate_renavam_format, '123456789')).to be false
-      expect(described_class.send(:validate_renavam_format, '123456789012')).to be false
-    end
-
-    it 'rejects non-digit characters' do
-      expect(described_class.send(:validate_renavam_format, '1234567890a')).to be false
-      expect(described_class.send(:validate_renavam_format, '12345 67890')).to be false
-    end
-
-    it 'rejects all same digit' do
-      expect(described_class.send(:validate_renavam_format, '00000000000')).to be false
-      expect(described_class.send(:validate_renavam_format, '11111111111')).to be false
-      expect(described_class.send(:validate_renavam_format, '99999999999')).to be false
-    end
-
-    it 'accepts mostly same digits with at least one different' do
-      expect(described_class.send(:validate_renavam_format, '11111111112')).to be true
-      expect(described_class.send(:validate_renavam_format, '00000000001')).to be true
-    end
-  end
-
   describe 'weights constant' do
     it 'has correct weights array' do
       expect(BrazilianUtils::RENAVAMUtils::DV_WEIGHTS).to eq([2, 3, 4, 5, 6, 7, 8, 9, 2, 3])
@@ -393,6 +363,16 @@ RSpec.describe BrazilianUtils::RENAVAMUtils do
         expect(described_class.is_valid_renavam(renavam)).to be true
         expect(renavam.length).to eq(11)
       end
+    end
+  end
+
+  describe 'the accepted forms' do
+    it 'reads separators, integers and the old 9-digit number' do
+      expect(described_class.is_valid_renavam('8676959730-8')).to be true
+      expect(described_class.is_valid_renavam(86769597308)).to be true
+      expect(described_class.is_valid_renavam('639884962')).to be true
+      expect(described_class.is_valid_renavam('00639884962')).to be true
+      expect(described_class.is_valid_renavam('0639884962')).to be false
     end
   end
 end

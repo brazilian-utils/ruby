@@ -50,15 +50,14 @@ puts '-' * 80
 
 cnpjs_to_format = [
   { cnpj: '03560714000142', description: 'CNPJ válido' },
-  { cnpj: '98765432100100', description: 'CNPJ inválido' },
+  { cnpj: '98765432100100', description: 'CNPJ inválido (a máscara não valida)' },
   { cnpj: '11222333000181', description: 'CNPJ válido' }
 ]
 
 cnpjs_to_format.each do |item|
   formatted = BrazilianUtils::CNPJUtils.format_cnpj(item[:cnpj])
-  status = formatted ? "✓ #{formatted}" : '✗ nil (inválido)'
   puts "#{item[:description]}: #{item[:cnpj]}"
-  puts "  Formatado: #{status}"
+  puts "  Formatado: #{formatted}"
 end
 puts
 

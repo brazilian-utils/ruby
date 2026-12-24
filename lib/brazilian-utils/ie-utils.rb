@@ -2,84 +2,25 @@ module BrazilianUtils
   # Utilities for the Inscrição Estadual (IE), the state-level tax
   # registration number.
   #
-  # `is_valid` has two forms: with a Hash it applies the format and the
-  # check-digit rule each state publishes (SINTEGRA); with a value and a UF it
-  # is a *structural-only* check of the number of digits.
+  # `is_valid` applies the format and the check-digit rule each state publishes
+  # (SINTEGRA).
   module IEUtils
-    # State (UF) -> accepted digit-count(s) after stripping mask
-    # characters ({space, '.', '-', '/'}).
-    DIGIT_COUNTS = {
-      'AC' => [13],
-      'AL' => [9],
-      'AM' => [9],
-      'AP' => [9],
-      'BA' => [8, 9],
-      'CE' => [9],
-      'DF' => [13],
-      'ES' => [9],
-      'GO' => [9],
-      'MA' => [9],
-      'MG' => [13],
-      'MS' => [9],
-      'MT' => [11],
-      'PA' => [9],
-      'PB' => [9],
-      'PE' => [9, 14],
-      'PI' => [9],
-      'PR' => [10],
-      'RJ' => [8],
-      'RN' => [9, 10],
-      'RO' => [9, 14],
-      'RR' => [9],
-      'RS' => [10],
-      'SC' => [9],
-      'SE' => [9],
-      'SP' => [12],
-      'TO' => [9, 11]
-    }.freeze
-
-    # Checks an Inscrição Estadual.
+    # Checks an Inscrição Estadual by the rule of the state, prefixes and check
+    # digits included.
     #
-    # With a Hash, the rule of the state is applied in full, prefixes and check
-    # digits included. With a value and a UF only the *structure* is checked:
-    # whether the cleaned length is one of the digit counts of the UF.
-    #
-    # @param value [Hash, String, Integer] `{ value:, stateCode: }` for the full
-    #   check, or the IE for the structural one, bare or separated by any mix
-    #   of space, `.`, `-` or `/`. For São Paulo, a value starting with
-    #   `P`/`p` (a produtor rural registration) is accepted.
-    # @param state [String, nil] The two-letter UF code (case-insensitive) of
-    #   the structural form.
+    # @param value [Hash, String] `{ value:, stateCode: }`, or the IE, with the
+    #   UF in `state`. Punctuation is ignored.
+    # @param state [String, nil] The two-letter UF code (case-insensitive).
     # @return [Boolean] false for an unknown UF or empty/invalid input.
     #
     # @example
     #   is_valid(value: '110.042.490.114', stateCode: 'SP') #=> true
     #   is_valid(value: '110.042.490.115', stateCode: 'SP') #=> false
-    #   is_valid('110.042.490.115', 'SP')                   #=> true (length only)
+    #   is_valid('110.042.490.114', 'SP')                   #=> true
     def self.is_valid(value = nil, state = nil)
-      if value.is_a?(Hash)
-        return valid_registration?(value[:value] || value['value'], value[:stateCode] || value['stateCode'])
-      end
+      return valid_registration?(value, state) unless value.is_a?(Hash)
 
-      return false unless value.is_a?(String) || value.is_a?(Integer)
-
-      uf = state.to_s.strip.upcase
-      counts = DIGIT_COUNTS[uf]
-      return false unless counts
-
-      raw = value.to_s.strip
-      return false if raw.empty?
-
-      cleaned = raw.gsub(%r{[\s.\-/]}, '')
-      return false if cleaned.empty?
-
-      if uf == 'SP' && cleaned.start_with?('P', 'p')
-        return cleaned.length == 13
-      end
-
-      return false unless cleaned.match?(/\A\d+\z/)
-
-      counts.include?(cleaned.length)
+      valid_registration?(value[:value] || value['value'], value[:stateCode] || value['stateCode'])
     end
 
     class << self

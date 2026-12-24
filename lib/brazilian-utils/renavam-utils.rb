@@ -1,3 +1,5 @@
+require_relative 'internal'
+
 module BrazilianUtils
   # Utilities for validating Brazilian RENAVAM numbers.
   #
@@ -12,36 +14,31 @@ module BrazilianUtils
 
     # Validates the Brazilian vehicle registration number (RENAVAM).
     #
-    # This function takes a RENAVAM string and checks if it is valid.
     # A valid RENAVAM consists of exactly 11 digits, with the last digit as
-    # a verification digit calculated from the previous 10 digits.
+    # a verification digit calculated from the previous 10 digits. The old
+    # 9-digit number is read with two zeros on the left.
     #
-    # @param renavam [String] The RENAVAM string to be validated
+    # @param renavam [String, Integer] The RENAVAM to be validated, with or
+    #   without separators
     #
     # @return [Boolean] True if the RENAVAM is valid, false otherwise
     #
     # @example
-    #   is_valid_renavam("86769597308")
-    #   #=> true
-    #
-    #   is_valid_renavam("12345678901")
-    #   #=> false
-    #
-    #   is_valid_renavam("1234567890a")
-    #   #=> false (contains letter)
-    #
-    #   is_valid_renavam("12345678 901")
-    #   #=> false (contains space)
-    #
-    #   is_valid_renavam("12345678")
-    #   #=> false (wrong length)
-    #
-    #   is_valid_renavam("")
-    #   #=> false
+    #   is_valid_renavam("86769597308")   #=> true
+    #   is_valid_renavam("8676959730-8")  #=> true
+    #   is_valid_renavam("12345678901")   #=> false
+    #   is_valid_renavam("1234567890a")   #=> false (contains letter)
+    #   is_valid_renavam("12345678")      #=> false (wrong length)
     def self.is_valid_renavam(renavam)
-      return false unless validate_renavam_format(renavam)
+      return false unless Internal.code?(renavam)
 
-      calculate_renavam_dv(renavam) == renavam[-1].to_i
+      digits = Internal.strip_separators(renavam)
+      return false unless digits.match?(/\A(?:\d{9}|\d{11})\z/)
+
+      digits = digits.rjust(11, '0')
+      return false if digits.chars.uniq.length == 1
+
+      calculate_renavam_dv(digits) == digits[-1].to_i
     end
 
     # Alias for is_valid_renavam
@@ -49,29 +46,6 @@ module BrazilianUtils
       alias is_valid is_valid_renavam
       alias valid? is_valid_renavam
     end
-
-    # Validates the format of a RENAVAM string.
-    #
-    # Checks:
-    # - Must be a string
-    # - Must be exactly 11 digits
-    # - Cannot be all the same digit (e.g., "11111111111")
-    #
-    # @param renavam [String] The RENAVAM string to validate
-    #
-    # @return [Boolean] True if format is valid, false otherwise
-    #
-    # @private
-    def self.validate_renavam_format(renavam)
-      return false unless renavam.is_a?(String)
-      return false unless renavam.length == 11
-      return false unless renavam.match?(/^\d+$/)
-      return false if renavam.chars.uniq.length == 1  # All same digit
-
-      true
-    end
-
-    private_class_method :validate_renavam_format
 
     # Sums the weighted digits of a RENAVAM.
     #
