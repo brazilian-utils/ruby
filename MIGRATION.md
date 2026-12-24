@@ -197,3 +197,54 @@ are checked. Separators go between groups of 4, not anywhere.
 | `NfeKeyUtils.is_valid("35170458716523000119550010000000121876543215")` | `false` | `true` |
 | `NfeKeyUtils.is_valid("3-5170458716523000119550010000000121000123458")` | `true` | `false` |
 | `NfeKeyUtils.format("3517045871652300011955001000000012100012345899")` | `"3517 0458 7165 2300 0119 5500 1000 0000 1210 0012 3458 99"` | `"3517 0458 7165 2300 0119 5500 1000 0000 1210 0012 3458"` |
+
+## Phone, email and VIN
+
+### PhoneUtils: validation
+
+The DDD must be one of the 67 in use, a mobile number starts with 7, 8 or 9, and a
+landline from 2 to 6 (Resolução Anatel 749/2022). Only digits, spaces, parentheses,
+`+`, `.`, `-` and `/` are read, so a text with a phone in it is not a phone. The
+3-digit service numbers are the ones Anatel designated.
+
+| Call | 0.2.0 | Now |
+| --- | --- | --- |
+| `PhoneUtils.is_valid('11887654321')` | `false` | `true` |
+| `PhoneUtils.is_valid('1166778899')` | `false` | `true` |
+| `PhoneUtils.is_valid('23987654321')` | `true` | `false` |
+| `PhoneUtils.is_valid('Tel. 11987654321')` | `true` | `false` |
+| `PhoneUtils.is_valid_service('101')` | `true` | `false` |
+
+### PhoneUtils: format and parse
+
+An incomplete number is formatted as far as it goes, and an explicit `+55` or
+`0055` is always removed. `:ddd` is the same mask as `:nanp`.
+
+| Call | 0.2.0 | Now |
+| --- | --- | --- |
+| `PhoneUtils.format_phone('333333', mask: :ddd)` | `""` | `"(33) 3333"` |
+| `PhoneUtils.format_phone('+5511994029275')` | `"55119-9402"` | `"11994-0292"` |
+| `PhoneUtils.format_phone('0800123456', mask: :service)` | `"0800123456"` | `"0800 123 456"` |
+| `PhoneUtils.format_phone('119940', mask: :e164)` | `""` | `"+55119940"` |
+| `PhoneUtils.parse('+55 11 9940')` | `"55119940"` | `"119940"` |
+
+### EmailUtils
+
+The apostrophe is accepted, the percent sign is not, and the limits of RFC 5321 are
+checked: 64 characters before the `@` and 254 in all.
+
+| Call | 0.2.0 | Now |
+| --- | --- | --- |
+| `EmailUtils.is_valid("o'brien@example.com")` | `false` | `true` |
+| `EmailUtils.is_valid('user%test@example.com')` | `true` | `false` |
+| `EmailUtils.is_valid("#{'a' * 65}@example.com")` | `true` | `false` |
+
+### VINUtils
+
+The check digit is verified only with `checkDigit: true`, because the Brazilian
+rules do not demand it. Pass the option to keep the 0.2.0 behavior.
+
+| Call | 0.2.0 | Now |
+| --- | --- | --- |
+| `VINUtils.is_valid('9BWZZZ377VT004251')` | `false` | `true` |
+| `VINUtils.is_valid('1HGCM82633A004353')` | `false` | `true` |

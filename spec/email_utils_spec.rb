@@ -43,8 +43,8 @@ RSpec.describe BrazilianUtils::EmailUtils do
         expect(described_class.is_valid('user@my-test-domain.com')).to be true
       end
 
-      it 'accepts email with percent sign' do
-        expect(described_class.is_valid('user%test@example.com')).to be true
+      it 'accepts email with an apostrophe' do
+        expect(described_class.is_valid("o'brien@example.com")).to be true
       end
 
       it 'accepts email with two-letter TLD' do
@@ -76,7 +76,7 @@ RSpec.describe BrazilianUtils::EmailUtils do
       end
 
       it 'accepts email with all allowed special characters' do
-        expect(described_class.is_valid('user.name+tag_123%test@example-domain.com')).to be true
+        expect(described_class.is_valid("user.name+tag_123-t'est@example-domain.com")).to be true
       end
 
       it 'accepts uppercase letters in local part' do
@@ -301,6 +301,21 @@ RSpec.describe BrazilianUtils::EmailUtils do
     it 'is valid in its ASCII form' do
       expect(described_class.is_valid('user@example.xn--p1ai')).to be true
       expect(described_class.is_valid('user@example.xn--')).to be false
+    end
+  end
+
+  describe 'the limits of an address' do
+    it 'rejects the percent sign, of the old source routes' do
+      expect(described_class.is_valid('user%test@example.com')).to be false
+    end
+
+    it 'takes 64 characters before the @ and 254 in all' do
+      expect(described_class.is_valid("#{'a' * 64}@example.com")).to be true
+      expect(described_class.is_valid("#{'a' * 65}@example.com")).to be false
+
+      domain = "#{(['a' * 60] * 4).join('.')}.com"
+      expect(described_class.is_valid("#{'a' * (253 - domain.length)}@#{domain}")).to be true
+      expect(described_class.is_valid("#{'a' * (254 - domain.length)}@#{domain}")).to be false
     end
   end
 end

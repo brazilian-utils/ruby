@@ -33,8 +33,9 @@ RSpec.describe BrazilianUtils::PhoneUtils do
         expect(described_class.format_phone('1635014415', mask: :ddd)).to eq('(16) 3501-4415')
       end
 
-      it 'returns an empty string when the digit count does not fit DDD + number' do
-        expect(described_class.format_phone('333333', mask: :ddd)).to eq('')
+      it 'formats an incomplete number' do
+        expect(described_class.format_phone('333333', mask: :ddd)).to eq('(33) 3333')
+        expect(described_class.format_phone('333333', mask: :nanp)).to eq('(33) 3333')
       end
     end
 
@@ -173,8 +174,8 @@ RSpec.describe BrazilianUtils::PhoneUtils do
         expect(described_class.is_valid('0135014415')).to be false
       end
 
-      it 'rejects landline with digit 6 after DDD' do
-        expect(described_class.is_valid('1166778899')).to be false
+      it 'accepts landline with digit 6 after DDD' do
+        expect(described_class.is_valid('1166778899')).to be true
       end
 
       it 'rejects landline with digit 7 after DDD' do
@@ -189,8 +190,21 @@ RSpec.describe BrazilianUtils::PhoneUtils do
         expect(described_class.is_valid('1199001122')).to be false
       end
 
-      it 'rejects mobile without 9 after DDD' do
-        expect(described_class.is_valid('11887654321')).to be false
+      it 'rejects mobile without 7, 8 or 9 after DDD' do
+        expect(described_class.is_valid('11687654321')).to be false
+        expect(described_class.is_valid('11887654321')).to be true
+        expect(described_class.is_valid('11787654321')).to be true
+      end
+
+      it 'rejects a DDD that is not in use' do
+        expect(described_class.is_valid('20987654321')).to be false
+        expect(described_class.is_valid('2334567890')).to be false
+      end
+
+      it 'rejects letters' do
+        expect(described_class.is_valid('Tel. 11987654321')).to be false
+        expect(described_class.is_valid_mobile('11987654321a')).to be false
+        expect(described_class.is_valid_service('190x')).to be false
       end
 
       it 'rejects empty string' do

@@ -69,7 +69,7 @@ all_types = [
   '1122334455',     # Valid landline
   '123456',         # Invalid - too short
   '01987654321',    # Invalid - DDD starts with 0
-  '1166778899',     # Invalid - landline with 6 after DDD
+  '1166778899',     # Valid landline (starts with 6)
   ''                # Invalid - empty
 ]
 
@@ -90,7 +90,7 @@ mobile_tests = [
   '21987654321',    # Valid mobile
   '85912345678',    # Valid mobile
   '1635014415',     # Invalid - landline
-  '11887654321',    # Invalid - no 9 after DDD
+  '11887654321',    # Valid mobile (starts with 8)
   '123456'          # Invalid - too short
 ]
 
@@ -113,7 +113,7 @@ landline_tests = [
   '8544556677',     # Valid landline (starts with 4)
   '4755667788',     # Valid landline (starts with 5)
   '11994029275',    # Invalid - mobile
-  '1166778899',     # Invalid - starts with 6
+  '1166778899',     # Valid landline (starts with 6)
   '123456'          # Invalid - too short
 ]
 
