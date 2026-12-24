@@ -1,3 +1,5 @@
+require_relative 'internal'
+
 module BrazilianUtils
   # Utilities for formatting, validating, and generating Brazilian PIS numbers.
   #
@@ -44,36 +46,22 @@ module BrazilianUtils
       alias sieve remove_symbols
     end
 
-    # Formats a valid PIS string with standard visual aid symbols.
+    # Formats a PIS as `000.00000.00-0`. The mask is applied as far as the digits
+    # go and the check digit is not verified: use {is_valid} for that.
     #
-    # This function takes a valid numbers-only PIS string as input
-    # and adds standard formatting visual aid symbols for display.
-    #
-    # Format: XXX.XXXXX.XX-X
-    #
-    # @param pis [String] A valid numbers-only PIS string (11 digits)
-    #
-    # @param options [Hash] With at least one option the value is masked as far
-    #   as it goes, without being validated:
-    #   `pad:` (Boolean) left-pads with zeros to the full length;
-    #   `obfuscate:` (Boolean) hides digits with asterisks (***.00000.00-*).
-    # @return [String, nil] A formatted PIS string or nil if invalid
+    # @param pis [String, Integer] A PIS, with or without formatting.
+    # @param options [Hash] `:pad` left-pads the digits with zeros to the full
+    #   length first; `:obfuscate` hides digits with asterisks
+    #   (`***.00000.00-*`).
+    # @return [String] An empty string when there is no digit to format.
     #
     # @example
-    #   format_pis("12345678909")
-    #   #=> "123.45678.90-9"
-    #
-    #   format_pis("98765432100")
-    #   #=> "987.65432.10-0"
-    #
-    #   format_pis("123456789")
-    #   #=> nil (invalid)
+    #   format_pis("12345678909")          #=> "123.45678.90-9"
+    #   format_pis("1234")                 #=> "123.4"
+    #   format_pis("1234", pad: true)      #=> "000.00001.23-4"
     def self.format_pis(pis, options = {})
-      return format_with_options(pis, options) if options.is_a?(Hash) && !options.empty?
-
-      return nil unless is_valid(pis)
-
-      "#{pis[0..2]}.#{pis[3..7]}.#{pis[8..9]}-#{pis[10]}"
+      pattern = Internal.option(options, :obfuscate) ? OBFUSCATED_PATTERN : PATTERN
+      Internal.mask(Internal.digits(pis), pattern, Internal.option(options, :pad))
     end
 
     # Alias for format_pis
@@ -98,7 +86,7 @@ module BrazilianUtils
     #   #=> true
     #
     #   is_valid("123.45678.90-9")
-    #   #=> false (contains symbols, use remove_symbols first)
+    #   #=> true
     #
     #   is_valid("12345678900")
     #   #=> false (invalid checksum)
@@ -107,11 +95,13 @@ module BrazilianUtils
     #   #=> false (wrong length)
     def self.is_valid(pis)
       return false unless pis.is_a?(String)
-      return false unless pis.length == 11
-      return false unless pis.match?(/^\d+$/)
-      return false if pis.chars.uniq.length == 1 # e.g. "00000000000", "99999999999"
+      return false if pis.match?(%r{[^\d[:space:]().,*/-]})
 
-      pis[-1] == checksum(pis[0..9]).to_s
+      digits = Internal.digits(pis)
+      return false unless digits.length == 11
+      return false if digits.chars.uniq.length == 1 # e.g. "00000000000", "99999999999"
+
+      digits[-1] == checksum(digits[0..9]).to_s
     end
 
     # Alias for is_valid
@@ -170,46 +160,7 @@ module BrazilianUtils
     #   parse("123.45678.90-1")  #=> "12345678901"
     #   parse("12345678901123")  #=> "12345678901"
     def self.parse(value)
-      return '' unless value.is_a?(String) || value.is_a?(Integer)
-
-      value.to_s.gsub(/\D/, '')[0, 11]
+      Internal.digits(value)[0, 11]
     end
-
-    # Masks a value following the format options: progressive mask, optional
-    # zero padding and optional obfuscation (`*` in the pattern hides a
-    # digit).
-    #
-    # @private
-    def self.format_with_options(value, options)
-      return '' unless value.is_a?(String) || (value.is_a?(Integer) && value.between?(0, 9_007_199_254_740_991))
-
-      digits = value.to_s.gsub(/\D/, '')
-      return '' if digits.empty?
-
-      pattern = option(options, :obfuscate) ? OBFUSCATED_PATTERN : PATTERN
-      digits = digits.rjust(pattern.count('0*'), '0') if option(options, :pad)
-      apply_pattern(digits, pattern)
-    end
-
-    # @private
-    def self.apply_pattern(digits, pattern)
-      result = +''
-      position = 0
-      pattern.each_char do |char|
-        break if position >= digits.length
-
-        slot = '0*'.include?(char)
-        result << (char == '0' ? digits[position] : char)
-        position += 1 if slot
-      end
-      result
-    end
-
-    # @private
-    def self.option(options, name)
-      options.key?(name) ? options[name] : options[name.to_s]
-    end
-
-    private_class_method :format_with_options, :apply_pattern, :option
   end
 end

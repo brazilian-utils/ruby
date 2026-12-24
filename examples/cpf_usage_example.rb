@@ -51,14 +51,13 @@ puts '-' * 80
 cpfs_to_format = [
   { cpf: '82178537464', description: 'CPF válido' },
   { cpf: '55550207753', description: 'CPF válido' },
-  { cpf: '12345678901', description: 'CPF inválido' }
+  { cpf: '12345678901', description: 'CPF inválido (a máscara não valida)' }
 ]
 
 cpfs_to_format.each do |item|
   formatted = BrazilianUtils::CPFUtils.format_cpf(item[:cpf])
-  status = formatted ? "✓ #{formatted}" : '✗ nil (inválido)'
   puts "#{item[:description]}: #{item[:cpf]}"
-  puts "  Formatado: #{status}"
+  puts "  Formatado: #{formatted}"
 end
 puts
 
@@ -163,7 +162,7 @@ special_cases = [
   { input: '82178537454', description: 'CPF com penúltimo dígito errado' },
   { input: '123456789', description: 'CPF com 9 dígitos (muito curto)' },
   { input: '123456789012', description: 'CPF com 12 dígitos (muito longo)' },
-  { input: '821.785.374-64', description: 'CPF com símbolos (deve rejeitar)' }
+  { input: '821.785.374-64', description: 'CPF com símbolos' }
 ]
 
 special_cases.each do |item|
@@ -225,7 +224,7 @@ puts 'Regras de validação:'
 puts '  • Deve ter exatamente 11 dígitos'
 puts '  • Não pode ser uma sequência de dígitos iguais'
 puts '  • Os dois últimos dígitos são verificadores calculados'
-puts '  • Deve ser apenas números (sem símbolos)'
+puts '  • Aceita espaço, ponto, hífen e barra entre os grupos'
 puts
 puts 'Estrutura do CPF: XXX.XXX.XXX-VV'
 puts '  XXX.XXX.XXX = Base (9 dígitos)'

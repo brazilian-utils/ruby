@@ -1,12 +1,15 @@
 # frozen_string_literal: true
 
+require_relative 'internal'
+
 module BrazilianUtils
   module VoterIdUtils
     # Mask of the options form of the formatter.
     PATTERN = '0000 0000 00 00'
     # Same mask with the digits hidden by `obfuscate:`.
     OBFUSCATED_PATTERN = '***0 0000 00 **'
-    private_constant :PATTERN, :OBFUSCATED_PATTERN
+    FORMAT = /\A#{Internal::SEPARATORS}(?:(?:\d{1,4}#{Internal::SEPARATORS})?\d{4}|\d{1,3})#{Internal::SEPARATORS}\d{2}#{Internal::SEPARATORS}\d{2}#{Internal::SEPARATORS}\z/.freeze
+    private_constant :PATTERN, :OBFUSCATED_PATTERN, :FORMAT
 
     # UF codes mapping to federative union numbers
     UF_CODES = {
@@ -21,31 +24,18 @@ module BrazilianUtils
 
     # Check if a Brazilian voter ID number is valid.
     #
-    # @param voter_id [String] The voter ID to validate
+    # @param voter_id [String] The voter ID to validate, with or without
+    #   separators. The zeros on the left may be missing.
     # @return [Boolean] true if valid, false otherwise
     def self.is_valid_voter_id(voter_id)
-      # Ensure voter_id is a string with only digits and valid length
-      return false unless voter_id.is_a?(String)
-      return false unless voter_id.match?(/^\d+$/)
-      return false unless is_length_valid?(voter_id)
+      return false unless voter_id.is_a?(String) && FORMAT.match?(voter_id)
 
-      # Extract parts (using negative indexing for federative union and verifying digits)
-      sequential_number = get_sequential_number(voter_id)
-      federative_union = get_federative_union(voter_id)
-      verifying_digits = get_verifying_digits(voter_id)
-
-      # Validate federative union
+      digits = Internal.strip_separators(voter_id).rjust(12, '0')
+      federative_union = get_federative_union(digits)
       return false unless is_federative_union_valid?(federative_union)
 
-      # Validate first verifying digit
-      vd1 = calculate_vd1(sequential_number, federative_union)
-      return false if vd1 != verifying_digits[0].to_i
-
-      # Validate second verifying digit
-      vd2 = calculate_vd2(federative_union, vd1)
-      return false if vd2 != verifying_digits[1].to_i
-
-      true
+      vd1 = calculate_vd1(get_sequential_number(digits), federative_union)
+      get_verifying_digits(digits) == "#{vd1}#{calculate_vd2(federative_union, vd1)}"
     end
 
     class << self
@@ -53,26 +43,22 @@ module BrazilianUtils
       alias valid_voter_id? is_valid_voter_id
     end
 
-    # Format a voter ID for display with visual spaces.
+    # Formats a voter ID as `0000 0000 00 00`. The mask is applied as far as the
+    # digits go and the check digits are not verified: use {is_valid_voter_id}
+    # for that.
     #
-    # @param voter_id [String] The voter ID to format
-    # @param options [Hash] With at least one option the value is masked as far
-    #   as it goes, without being validated:
-    #   `pad:` (Boolean) left-pads with zeros to the full length;
-    #   `obfuscate:` (Boolean) hides digits with asterisks (***0 0000 00 **).
-    # @return [String, nil] Formatted voter ID or nil if invalid
+    # @param voter_id [String, Integer] A voter ID, with or without formatting.
+    # @param options [Hash] `:pad` left-pads the digits with zeros to the full
+    #   length first; `:obfuscate` hides digits with asterisks
+    #   (`***0 0000 00 **`).
+    # @return [String] An empty string when there is no digit to format.
+    #
+    # @example
+    #   format_voter_id("123456780124")  #=> "1234 5678 01 24"
+    #   format_voter_id("123456")        #=> "1234 56"
     def self.format_voter_id(voter_id, options = {})
-      return format_with_options(voter_id, options) if options.is_a?(Hash) && !options.empty?
-
-      return nil unless is_valid_voter_id(voter_id)
-
-      # The 13-digit SP/MG variant has an extra sequential digit; grouping it
-      # as 4+4+2+2 (like the 12-digit case) silently drops the last digit.
-      if voter_id.length == 13
-        "#{voter_id[0..3]} #{voter_id[4..7]} #{voter_id[8]} #{voter_id[9..10]} #{voter_id[11..12]}"
-      else
-        "#{voter_id[0..3]} #{voter_id[4..7]} #{voter_id[8..9]} #{voter_id[10..11]}"
-      end
+      pattern = Internal.option(options, :obfuscate) ? OBFUSCATED_PATTERN : PATTERN
+      Internal.mask(Internal.digits(voter_id), pattern, Internal.option(options, :pad))
     end
 
     class << self
@@ -105,16 +91,6 @@ module BrazilianUtils
 
     # PRIVATE METHODS
     #################
-
-    # Check if the length of the voter ID is valid.
-    # Typically 12 digits, but can be 13 for SP and MG (edge case).
-    def self.is_length_valid?(voter_id)
-      return true if voter_id.length == 12
-
-      # Edge case: SP and MG can have 13 digits
-      federative_union = get_federative_union(voter_id)
-      voter_id.length == 13 && ['01', '02'].include?(federative_union)
-    end
 
     # Extract the sequential number (first 8 digits).
     def self.get_sequential_number(voter_id)
@@ -185,9 +161,8 @@ module BrazilianUtils
       vd2
     end
 
-    private_class_method :is_length_valid?, :get_sequential_number, :get_federative_union,
-                          :get_verifying_digits, :is_federative_union_valid?, :calculate_vd1,
-                          :calculate_vd2
+    private_class_method :get_sequential_number, :get_federative_union, :get_verifying_digits,
+                         :is_federative_union_valid?, :calculate_vd1, :calculate_vd2
 
     # Removes the voter ID formatting symbols (spaces), keeping everything else.
     #
@@ -202,65 +177,16 @@ module BrazilianUtils
       value.gsub(/\s/, '')
     end
 
-    # Removes voter ID formatting and keeps only digits, capped to 12 digits
-    # (13 when the UF portion is SP or MG).
+    # Removes voter ID formatting and keeps only digits, capped to 12 digits.
     #
     # @param value [String, Integer] A voter ID, with or without formatting.
     # @return [String] The parsed digits.
     #
     # @example
     #   parse("1234 5678 01 24")     #=> "123456780124"
-    #   parse("1234 5678 8 01 91")   #=> "1234567880191" (13-digit SP/MG form)
     def self.parse(value)
-      return '' unless value.is_a?(String) || value.is_a?(Integer)
-
-      digits = value.to_s.gsub(/\D/, '')
-      return '' if digits.empty?
-
-      if digits.length > 12
-        candidate = digits[0, 13]
-        return candidate if candidate.length == 13 && %w[01 02].include?(candidate[-4..-3])
-      end
-
-      digits[0, 12]
+      Internal.digits(value)[0, 12]
     end
-
-    # Masks a value following the format options: progressive mask, optional
-    # zero padding and optional obfuscation (`*` in the pattern hides a
-    # digit).
-    #
-    # @private
-    def self.format_with_options(value, options)
-      return '' unless value.is_a?(String) || (value.is_a?(Integer) && value.between?(0, 9_007_199_254_740_991))
-
-      digits = value.to_s.gsub(/\D/, '')
-      return '' if digits.empty?
-
-      pattern = option(options, :obfuscate) ? OBFUSCATED_PATTERN : PATTERN
-      digits = digits.rjust(pattern.count('0*'), '0') if option(options, :pad)
-      apply_pattern(digits, pattern)
-    end
-
-    # @private
-    def self.apply_pattern(digits, pattern)
-      result = +''
-      position = 0
-      pattern.each_char do |char|
-        break if position >= digits.length
-
-        slot = '0*'.include?(char)
-        result << (char == '0' ? digits[position] : char)
-        position += 1 if slot
-      end
-      result
-    end
-
-    # @private
-    def self.option(options, name)
-      options.key?(name) ? options[name] : options[name.to_s]
-    end
-
-    private_class_method :format_with_options, :apply_pattern, :option
 
     # Reads the fields of a voter ID, masked or not. A value issued without
     # the leading zeros of its sequential number is read with them.
@@ -274,12 +200,9 @@ module BrazilianUtils
     #   get_info('1023 8501 06 71')
     #   #=> { sequentialNumber: '10238501', federativeUnion: '06', stateCode: 'PR', checkDigits: '71' }
     def self.get_info(value)
-      return nil unless value.is_a?(String)
-      return nil unless value.match?(%r{\A[\s.\-/]*(?:(?:\d{1,4}[\s.\-/]*)?\d{4}|\d{1,3})[\s.\-/]*\d{2}[\s.\-/]*\d{2}[\s.\-/]*\z})
+      return nil unless is_valid_voter_id(value)
 
-      digits = value.gsub(/\D/, '').rjust(12, '0')
-      return nil unless is_valid_voter_id(digits)
-
+      digits = Internal.strip_separators(value).rjust(12, '0')
       state = UF_CODES.key(digits[8, 2])
       {
         sequentialNumber: digits[0, 8],

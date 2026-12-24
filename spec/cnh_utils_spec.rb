@@ -80,8 +80,8 @@ describe BrazilianUtils::CNHUtils do
     end
 
     context 'edge cases' do
-      it 'handles CNH as integer' do
-        expect(BrazilianUtils::CNHUtils.valid?(98765432109)).to be true
+      it 'rejects CNH as integer' do
+        expect(BrazilianUtils::CNHUtils.valid?(98765432109)).to be false
       end
 
       it 'handles CNH with various separators' do
