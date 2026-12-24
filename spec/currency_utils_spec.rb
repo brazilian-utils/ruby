@@ -307,4 +307,26 @@ describe BrazilianUtils::CurrencyUtils do
       expect(BrazilianUtils::CurrencyUtils).not_to respond_to(:convert_group)
     end
   end
+
+  describe 'a negative amount that rounds to zero' do
+    it 'has no sign' do
+      expect(described_class.format_currency(-0.001)).to eq('0,00')
+      expect(described_class.format_currency(-0.004)).to eq('0,00')
+      expect(described_class.format_currency(-0.0)).to eq('0,00')
+      expect(described_class.format_currency('-0,00')).to eq('0,00')
+      expect(described_class.format_currency(BigDecimal('-0.001'))).to eq('0,00')
+    end
+
+    it 'has no sign with a symbol or another precision' do
+      expect(described_class.format_currency(-0.001, symbol: true)).to eq('R$ 0,00')
+      expect(described_class.format_currency(-0.4, precision: 0)).to eq('0')
+      expect(described_class.format_currency(-0.0001, precision: 3)).to eq('0,000')
+    end
+
+    it 'keeps the sign when a digit is left' do
+      expect(described_class.format_currency(-0.006)).to eq('-0,01')
+      expect(described_class.format_currency(-0.001, precision: 3)).to eq('-0,001')
+      expect(described_class.format_currency(-10)).to eq('-10,00')
+    end
+  end
 end
