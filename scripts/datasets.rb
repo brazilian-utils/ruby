@@ -32,14 +32,15 @@ module Datasets
 
   # Bytes of a source: the file named by the environment variable SOURCE, when
   # it is set (for a source downloaded by hand), or the URL.
-  def source(url, headers = {})
-    ENV['SOURCE'].to_s.empty? ? fetch(url, headers) : File.binread(ENV['SOURCE'])
+  def source(url, headers = {}, ca_file: nil)
+    ENV['SOURCE'].to_s.empty? ? fetch(url, headers, ca_file: ca_file) : File.binread(ENV['SOURCE'])
   end
 
-  def fetch(url, headers = {})
+  # ca_file is a certificate to trust besides the ones of the system.
+  def fetch(url, headers = {}, ca_file: nil)
     (1..ATTEMPTS).each do |attempt|
       begin
-        response = follow(URI(url), headers)
+        response = follow(URI(url), headers, ca_file && cert_store(ca_file))
         return response.body.b if response.is_a?(Net::HTTPSuccess)
 
         raise "#{url} answered #{response.code}" if attempt == ATTEMPTS || !RETRYABLE_STATUSES.include?(response.code)
@@ -50,9 +51,17 @@ module Datasets
     end
   end
 
-  def follow(uri, headers)
+  def cert_store(ca_file)
+    OpenSSL::X509::Store.new.tap do |store|
+      store.set_default_paths
+      store.add_file(ca_file)
+    end
+  end
+
+  def follow(uri, headers, cert_store = nil)
     REDIRECTS.times do
-      response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == 'https', open_timeout: 30, read_timeout: 120) do |http|
+      options = { use_ssl: uri.scheme == 'https', cert_store: cert_store, open_timeout: 30, read_timeout: 120 }
+      response = Net::HTTP.start(uri.host, uri.port, options) do |http|
         http.get(uri.request_uri, headers)
       end
       return response unless response.is_a?(Net::HTTPRedirection)

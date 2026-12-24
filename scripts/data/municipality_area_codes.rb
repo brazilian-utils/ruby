@@ -8,7 +8,7 @@ module Datasets
   # @see https://www.anatel.gov.br/dadosabertos/paineis_de_dados/areastarifarias/pgcn.zip
   module MunicipalityAreaCodes
     URL = 'https://www.anatel.gov.br/dadosabertos/paineis_de_dados/areastarifarias/pgcn.zip'
-    FILE = 'Codigos_Nacionais.csv'
+    FILE = 'pgcn/Codigos_Nacionais.csv'
     HEADER = %w[
       CO_MUNICIPIO SG_UF NO_UF NO_MUNICIPIO CN DT_INICIO_VIGENCIA DT_FIM_VIGENCIA DE_ALTERACAO_REGULAMENTAR VIGENTE
     ].freeze

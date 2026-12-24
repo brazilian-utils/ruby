@@ -1,0 +1,29 @@
+name: Temp - confere dados
+on:
+  push:
+    branches: [tmp-confere-dados]
+permissions:
+  contents: read
+jobs:
+  dados:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tentativa: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+      - name: Gera e compara
+        run: |
+          for f in scripts/data/*.rb; do
+            echo "=== $f"
+            timeout 420 ruby "$f" 2>&1 | grep -v '^\s*from ' | cut -c1-1500
+          done
+          echo "=== DIFF"
+          git diff --stat
+          git diff -U0 | cut -c1-600 | head -1500

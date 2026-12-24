@@ -12,6 +12,10 @@ module Datasets
     LISTING = "#{PORTAL}listaConteudo.aspx?tipoConteudo=/NJarYc9nus=".freeze
     # Without it the portal redirects forever.
     HEADERS = { 'Cookie' => 'AspxAutoDetectCookieSupport=1' }.freeze
+    # The chain of the portal ends at the "ISRG Root YR" of Let's Encrypt, which
+    # many systems do not ship yet. This is its copy signed by the ISRG Root X1.
+    # @see https://letsencrypt.org/certificates/
+    ROOT = File.join(__dir__, 'isrg-root-yr-by-x1.pem')
     LINK = %r{<a[^>]*href="(exibirArquivo\.aspx\?conteudo=[^"]*)"[^>]*>(.*?)</a>}m.freeze
     TITLE = %r{Tabela de (?:Código de )?Classificação Tributária do IBS.*Publicada em (\d{2})/(\d{2})/(\d{4})}.freeze
     MINIMUM_CST = 15
@@ -71,8 +75,8 @@ module Datasets
   end
 
   run(__FILE__) do
-    url = IBSCBS.workbook_url(fetch(IBSCBS::LISTING, IBSCBS::HEADERS).force_encoding('UTF-8')) if ENV['SOURCE'].to_s.empty?
-    cst, class_trib = IBSCBS.parse(read_xlsx(source(url, IBSCBS::HEADERS)).values)
+    url = IBSCBS.workbook_url(fetch(IBSCBS::LISTING, IBSCBS::HEADERS, ca_file: IBSCBS::ROOT).force_encoding('UTF-8')) if ENV['SOURCE'].to_s.empty?
+    cst, class_trib = IBSCBS.parse(read_xlsx(source(url, IBSCBS::HEADERS, ca_file: IBSCBS::ROOT)).values)
     ensure_complete('CST-IBS/CBS', cst, IBSCBS::MINIMUM_CST)
     ensure_complete('cClassTrib', class_trib, IBSCBS::MINIMUM_CLASS_TRIB)
     write('cst_ibs_cbs.json', pretty(cst))

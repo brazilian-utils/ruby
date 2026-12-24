@@ -8,7 +8,10 @@ module Datasets
   # @see https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual
   module ServiceItems
     PAGE = 'https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual'
-    LINK = /href="([^"]*anexo_b-nbs2-lista_servico_nacional[^"]*\.xlsx)"/i.freeze
+    # The page has its content as JSON, with every slash written as \u002F.
+    LINK = %r{https://www\.gov\.br/nfse/[^"\\\s]*/(anexo[-_]b-nbs2-lista[-_]servico[-_]nacional[^"\\\s/]*\.xlsx)}i.freeze
+    # Without it the portal answers a page about the file.
+    DOWNLOAD = '/@@download/file'
     SHEET = 'LISTA.SERV.NAC.'
     HEADER = ['CÓDIGO DE TRIBUTAÇÃO NACIONAL', 'ITEM', 'SUBITEM', 'DESDOBRO NACIONAL', 'DESCRIÇÃO'].freeze
     # The items after 40 are of the NFS-e, not of the law.
@@ -18,8 +21,11 @@ module Datasets
     module_function
 
     def workbook_url(html)
-      link = html[LINK, 1] or raise 'The NFS-e documentation page has no link to the Anexo B'
-      URI.join(PAGE, Datasets.decode_entities(link)).to_s
+      links = html.gsub('\u002F', '/').to_enum(:scan, LINK).map { Regexp.last_match }
+      raise 'The NFS-e documentation page has no link to the Anexo B' if links.empty?
+
+      # The names differ only in the version and the date: the last one is the newest.
+      links.max_by { |link| link[1] }[0] + DOWNLOAD
     end
 
     # @return [Hash] subitem ('0102') => description

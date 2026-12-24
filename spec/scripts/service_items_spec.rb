@@ -2,10 +2,15 @@ require 'spec_helper'
 require_relative '../../scripts/data/service_items'
 
 RSpec.describe Datasets::ServiceItems do
-  it 'finds the workbook in the documentation page' do
-    html = '<a href="/nfse/x/anexo_b-nbs2-lista_servico_nacional-snnfse-v1.xlsx">Anexo B</a>'
+  it 'finds the newest workbook in the documentation page' do
+    folder = 'https:\u002F\u002Fwww.gov.br\u002Fnfse\u002Fx\u002F'
+    html = %w[1.01-20260122 1.02-20260301 1.00-20251210].map do |version|
+      %("#{folder}anexo-b-nbs2-lista-servico-nacional-snnfse-v#{version}.xlsx")
+    end.join(',')
 
-    expect(described_class.workbook_url(html)).to eq('https://www.gov.br/nfse/x/anexo_b-nbs2-lista_servico_nacional-snnfse-v1.xlsx')
+    expect(described_class.workbook_url(html)).to eq(
+      'https://www.gov.br/nfse/x/anexo-b-nbs2-lista-servico-nacional-snnfse-v1.02-20260301.xlsx/@@download/file'
+    )
     expect { described_class.workbook_url('') }.to raise_error(/no link/)
   end
 
