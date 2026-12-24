@@ -11,13 +11,14 @@ module BrazilianUtils
     #   `._%+-`) joined by single dots - no leading/trailing/consecutive dot
     # - Domain labels: alphanumeric, may contain internal hyphens, but must
     #   not start or end with one (RFC 1035 "preferred name syntax")
-    # - TLD: at least 2 letters, no digits or hyphens
+    # - TLD: at least 2 letters, no digits or hyphens, or an
+    #   internationalized one in its ASCII form (`xn--...`)
     EMAIL_PATTERN = %r{
       \A
       [a-zA-Z0-9_%+-]+ (?: \. [a-zA-Z0-9_%+-]+ )*                # local part
       @
       (?: [a-zA-Z0-9] (?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])? \. )+   # domain labels
-      [a-zA-Z]{2,63}                                             # TLD
+      (?: [a-zA-Z]{2,63} | (?i:xn)--[a-zA-Z0-9-]{0,58}[a-zA-Z0-9] ) # TLD
       \z
     }x.freeze
 
@@ -50,7 +51,7 @@ module BrazilianUtils
     #   - Must have @ symbol
     #   - Domain can contain: letters, numbers, dots, hyphens
     #   - Must have at least one dot in domain
-    #   - TLD must be at least 2 characters and only letters
+    #   - TLD must be at least 2 characters and only letters (or `xn--...`)
     def self.is_valid(email)
       return false unless email.is_a?(String)
 
