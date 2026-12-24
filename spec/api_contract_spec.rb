@@ -155,6 +155,10 @@ module ApiContract
     # email
     'email.isValid' => ->(a) { EmailUtils.valid?(*a) },
 
+    # gtin
+    'gtin.getInfo' => ->(a) { GTINUtils.get_info(*a) },
+    'gtin.isValid' => ->(a) { GTINUtils.valid?(*a) },
+
     # iban
     'iban.format' => ->(a) { IBANUtils.format(*a) },
     'iban.getInfo' => ->(a) { IBANUtils.get_info(*a) },
@@ -163,6 +167,12 @@ module ApiContract
 
     # ie
     'ie.isValid' => ->(a) { IEUtils.valid?(*a) },
+
+    # isbn
+    'isbn.format' => ->(a) { ISBNUtils.format(*a) },
+    'isbn.getInfo' => ->(a) { ISBNUtils.get_info(*a) },
+    'isbn.isValid' => ->(a) { ISBNUtils.valid?(*a) },
+    'isbn.parse' => ->(a) { ISBNUtils.parse(*a) },
 
     # legalNature
     'legalNature.format' => ->(a) { LegalNatureUtils.format(*a) },
