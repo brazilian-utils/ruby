@@ -4,13 +4,20 @@ require 'date'
 
 module BrazilianUtils
   module BoletoUtils
-    # The fator de vencimento epoch (day 1000) before the 2025-02-22 cycle
-    # reset, and how many days apart the two candidate dates for a given
-    # factor are, per the contract's own description. Not independently
-    # verified against a reference implementation (no test cases were
-    # available for `boleto.getInfo`).
+    # Base date of the fator de vencimento (factor 0), and the length of a
+    # cycle: the factor goes from 1000 to 9999 and restarted at 1000 on
+    # 2025-02-22 (FEBRABAN).
     FATOR_VENCIMENTO_OLD_EPOCH = Date.new(1997, 10, 7)
     FATOR_VENCIMENTO_CYCLE_GAP_DAYS = 9000
+
+    # Days around the reference date in which the date of a factor is looked
+    # for, as FEBRABAN recommends.
+    FATOR_VENCIMENTO_RANGE = (-3000..5500).freeze
+
+    # Start of a boleto whose beneficiary bank has no COMPE code: the ISPB
+    # comes in the last positions of the amount field.
+    ISPB_PREFIX = '9880'
+    private_constant :FATOR_VENCIMENTO_RANGE, :ISPB_PREFIX
     # Every Digitable Line from Boleto has exactly 47 characters
     DIGITABLE_LINE_LENGTH = 47
 
@@ -44,11 +51,16 @@ module BrazilianUtils
     }.freeze
 
     class << self
-      # Validates if a given Digitable Line is valid.
+      # Validates a boleto: the 47-digit digitable line of a boleto de
+      # cobrança, the 48-digit one of a boleto de arrecadação (utility bills
+      # and taxes), or the 44-digit bar code of either.
       #
-      # @param digitable_line [String] The boleto digitable line to validate
+      # @param digitable_line [String] The digitable line or bar code
       # @return [Boolean] true if valid, false otherwise
       def is_valid(digitable_line)
+        return false unless digitable_line.is_a?(String)
+        return true if read_arrecadacao(digitable_line) || valid_barcode?(digitable_line)
+
         # Extract only numbers from the input
         digitable_line_numbers = extract_only_numbers(digitable_line)
 
@@ -121,13 +133,10 @@ module BrazilianUtils
       # @param params [Hash] `:type` set to `"arrecadacao"` generates a
       #   48-digit boleto de arrecadação instead of the default 47-digit
       #   cobrança bancária linha digitável.
-      # @return [String, nil] `nil` for `type: "arrecadacao"`: it is not
-      #   implemented (this module's {is_valid} itself only recognizes the
-      #   47-digit cobrança bancária form, so a generated arrecadação
-      #   number could not be verified to round-trip through it).
+      # @return [String]
       def generate(params = {})
         type = params[:type] || params['type']
-        return nil if type.to_s == 'arrecadacao'
+        return generate_arrecadacao if type.to_s == 'arrecadacao'
 
         banco = sprintf('%03d', rand(1..999))
         moeda = '9'
@@ -152,46 +161,127 @@ module BrazilianUtils
 
       # Extracts the amount, due date and bank code from a boleto.
       #
-      # @note Only the 47-digit cobrança bancária form is supported; a
-      #   boleto de arrecadação (48-digit linha digitável or 44-digit
-      #   barcode) returns nil. The due-date resolution (fator de
-      #   vencimento, including the 2025-02-22 cycle reset) has no
-      #   available test cases and is unverified against a reference
-      #   implementation.
-      #
-      # @param value [String]
-      # @param options [Hash] `:referenceDate` resolves the fator de
-      #   vencimento cycle as of that date (default: today).
-      # @return [Hash, nil]
+      # @param value [String] The digitable line or bar code, as {is_valid}
+      #   reads it.
+      # @param options [Hash] `:referenceDate` resolves the cycle of the fator
+      #   de vencimento as of that date (default: today).
+      # @return [Hash, nil] `{ bankCode:, amount:, dueDate:, expirationDate: }`,
+      #   with the amount in cents and nil dates when the boleto has no due
+      #   date; `expirationDate` is `dueDate` under the name the other
+      #   Brazilian Utils libraries use. A boleto with the bank code 988 also
+      #   has `ispb:` and no amount. A boleto de arrecadação also has `type:`
+      #   (`"arrecadacao"`), `segment:`, `value:` (the amount in reais) and
+      #   `hasEffectiveValue:`, and an empty `bankCode`. nil if the boleto is
+      #   invalid.
       def get_info(value, options = {})
         return nil unless is_valid(value)
 
+        arrecadacao = read_arrecadacao(value)
+        return arrecadacao if arrecadacao
+
         digits = extract_only_numbers(value)
-        return nil unless digits.length == DIGITABLE_LINE_LENGTH
+        barcode = digits.length == DIGITABLE_LINE_LENGTH ? parse_digitable_line(digits) : digits
+        reference_date = options[:referenceDate] || options['referenceDate'] if options.is_a?(Hash)
+        reference_date = reference_date.respond_to?(:to_date) ? reference_date.to_date : Date.today
+        due_date = resolve_due_date(barcode[5, 4].to_i, reference_date)
 
-        barcode = parse_digitable_line(digits)
-        bank_code = barcode[0, 3]
-        fator_vencimento = barcode[5, 4].to_i
-        amount_cents = barcode[9, 10].to_i
-
-        reference_date = options[:referenceDate] || options['referenceDate'] || Date.today
-        reference_date = reference_date.to_date if reference_date.respond_to?(:to_date)
-
-        due_date =
-          if fator_vencimento >= 1000
-            date_a = FATOR_VENCIMENTO_OLD_EPOCH + (fator_vencimento - 1000)
-            date_b = date_a + FATOR_VENCIMENTO_CYCLE_GAP_DAYS
-            (date_a - reference_date).abs <= (date_b - reference_date).abs ? date_a : date_b
-          end
-
-        {
-          bankCode: bank_code,
-          amount: amount_cents,
-          dueDate: due_date
-        }
+        info = { bankCode: barcode[0, 3], amount: barcode[9, 10].to_i, dueDate: due_date, expirationDate: due_date }
+        info.merge!(amount: 0, ispb: barcode[11, 8]) if barcode.start_with?(ISPB_PREFIX)
+        info
       end
 
       private
+
+      # Date of a fator de vencimento: the one in the range around the
+      # reference date, or else the closest one.
+      #
+      # @param factor [Integer]
+      # @param reference_date [Date, Time]
+      # @return [Date, nil] nil for a factor below 1000 (no due date)
+      def resolve_due_date(factor, reference_date)
+        return nil if factor < 1000
+
+        first = FATOR_VENCIMENTO_OLD_EPOCH + factor
+        cycle = [((reference_date - first) / FATOR_VENCIMENTO_CYCLE_GAP_DAYS).floor, 0].max
+        candidates = [cycle, cycle + 1].map { |n| first + n * FATOR_VENCIMENTO_CYCLE_GAP_DAYS }
+        candidates.find { |date| FATOR_VENCIMENTO_RANGE.cover?(date - reference_date) } ||
+          candidates.min_by { |date| (date - reference_date).abs }
+      end
+
+      # Digits of a value written as digits with separators between them; nil
+      # for anything else.
+      #
+      # @param value [String]
+      # @return [String, nil]
+      def read_digits(value)
+        value.gsub(/\D/, '') if value.strip.match?(%r{\A\d+(?:[\s.\-/]+\d+)*\z})
+      end
+
+      # Validates the 44-digit bar code of a boleto de cobrança.
+      #
+      # @param value [String]
+      # @return [Boolean]
+      def valid_barcode?(value)
+        digits = read_digits(value)
+        return false unless digits&.length == 44 && digits[0] != '8'
+        return false unless digits[3] == '9' || (digits.start_with?(ISPB_PREFIX) && digits[5, 6] == '000000')
+
+        get_mod11(digits[0, 4] + digits[5..-1]) == digits[4].to_i
+      end
+
+      # Reads a boleto de arrecadação, digitable line or bar code. Its third
+      # digit picks modulus 10 (6 and 7) or modulus 11 (8 and 9), and tells
+      # whether the value is the effective one (6 and 8).
+      #
+      # @param value [String]
+      # @return [Hash, nil] nil when it is not a valid one
+      def read_arrecadacao(value)
+        digits = read_digits(value)
+        return nil unless digits&.start_with?('8') && [44, 48].include?(digits.length)
+
+        line = digits.length == 48
+        blocks = digits.scan(/.{12}/) if line
+        barcode = line ? blocks.map { |block| block[0, 11] }.join : digits
+        segment = barcode[1].to_i
+        return nil unless segment.between?(1, 7) || segment == 9
+        return nil unless arrecadacao_digit(barcode[0, 3] + barcode[4..-1], barcode[2]) == barcode[3].to_i
+        return nil if line && blocks.any? { |block| arrecadacao_digit(block[0, 11], barcode[2]) != block[11].to_i }
+
+        amount = barcode[4, 11].to_i
+        {
+          bankCode: '',
+          amount: amount,
+          dueDate: nil,
+          expirationDate: nil,
+          type: 'arrecadacao',
+          segment: segment,
+          value: amount / 100.0,
+          hasEffectiveValue: %w[6 8].include?(barcode[2])
+        }
+      end
+
+      # Check digit of the boleto de arrecadação.
+      #
+      # @param digits [String]
+      # @param identifier [String] The third digit of the bar code
+      # @return [Integer, nil] nil for an unknown identifier
+      def arrecadacao_digit(digits, identifier)
+        case identifier
+        when '6', '7' then get_mod10(digits)
+        when '8', '9'
+          remainder = digits.reverse.each_char.with_index.sum { |digit, i| digit.to_i * (2 + i % 8) } % 11
+          remainder < 2 ? 0 : 11 - remainder
+        end
+      end
+
+      # @return [String] The 48-digit line of a random boleto de arrecadação
+      def generate_arrecadacao
+        identifier = %w[6 7 8 9].sample
+        head = "8#{rand(1..7)}#{identifier}"
+        body = Array.new(40) { rand(10) }.join
+        barcode = "#{head}#{arrecadacao_digit(head + body, identifier)}#{body}"
+        barcode.scan(/.{11}/).map { |block| "#{block}#{arrecadacao_digit(block, identifier)}" }.join
+      end
 
       # Extract only numeric characters from a string.
       #

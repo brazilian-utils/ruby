@@ -27,7 +27,7 @@ Utilitários para trabalhar com formatos de dados brasileiros:
 - **CEP** - Validação, formatação e busca via API ViaCEP
 - **Moeda** - Formatação de Real (R$) e conversão para extenso
 - **Bancos** - Consulta de instituições financeiras (código COMPE/ISPB)
-- **Conta Bancária** - Validação estrutural de agência e conta
+- **Conta Bancária** - Validação de agência, conta e dígito verificador por banco
 - **IBAN** - Validação, formatação e extração de dados do IBAN brasileiro
 - **GTIN** - Validação e leitura de código de barras (GTIN-8/12/13/14)
 - **ISBN** - Validação, formatação e leitura de ISBN-13
@@ -390,7 +390,7 @@ Utilities for working with Brazilian data formats:
 - **CEP** - Postal code validation, formatting, and address lookup (ViaCEP API)
 - **Currency** - Brazilian Real (R$) formatting and text conversion
 - **Banks** - Financial institution lookup (COMPE/ISPB code)
-- **Bank Account** - Structural agency and account validation
+- **Bank Account** - Agency, account, and per-bank check digit validation
 - **IBAN** - Validation, formatting, and field extraction for the Brazilian IBAN
 - **GTIN** - Bar code number validation and parsing (GTIN-8/12/13/14)
 - **ISBN** - ISBN-13 validation, formatting, and parsing
@@ -771,6 +771,7 @@ The files out of this table are updated by hand.
 
 | Task | File | Source |
 | --- | --- | --- |
+| `data:banks` | `banks.json` | [Participantes do STR, Banco Central](https://www.bcb.gov.br/content/estabilidadefinanceira/str1/ParticipantesSTR.csv) |
 | `data:cbo` | `cbo.json` | [CBO 2002, Ministério do Trabalho](https://cbo.mte.gov.br/cbosite/pages/downloads.jsf), a copy in `scripts/data` because the site asks for a reCAPTCHA |
 | `data:cest` | `cest.json` | [Convênio ICMS 142/18, CONFAZ](https://www.confaz.fazenda.gov.br/legislacao/convenios/2018/CV142_18) |
 | `data:cid10` | `cid10.json` | [CID-10 V2008, DATASUS](http://www2.datasus.gov.br/cid10/V2008/downloads/CID10CSV.zip) |

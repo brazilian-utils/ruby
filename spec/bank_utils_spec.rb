@@ -56,7 +56,7 @@ RSpec.describe BrazilianUtils::BankUtils do
   describe '.list' do
     it 'returns every bank with a COMPE code' do
       expect(described_class.list).to be_an(Array)
-      expect(described_class.list.size).to eq(71)
+      expect(described_class.list.size).to eq(463)
     end
 
     it 'each entry has code, ispb and name' do
