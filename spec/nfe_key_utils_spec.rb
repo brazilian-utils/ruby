@@ -84,4 +84,24 @@ RSpec.describe BrazilianUtils::NfeKeyUtils do
       expect(described_class.parse('')).to eq('')
     end
   end
+
+  describe 'a key with an alphanumeric CNPJ' do
+    let(:key) { '35260712ABC34501DE35550010000001231102030403' }
+
+    it 'is read in either case, bare or in groups of 4' do
+      expect(described_class.is_valid(key)).to be true
+      expect(described_class.is_valid(key.downcase)).to be true
+      expect(described_class.is_valid(key.scan(/.{4}/).join(' '))).to be true
+      expect(described_class.get_info(key)).to include(taxId: '12ABC34501DE35')
+    end
+
+    it 'keeps its letters when formatted and parsed' do
+      expect(described_class.format(key)).to eq('3526 0712 ABC3 4501 DE35 5500 1000 0001 2311 0203 0403')
+      expect(described_class.parse("NFe#{key}")).to eq(key)
+    end
+
+    it 'has letters nowhere else' do
+      expect(described_class.is_valid("A#{key[1..]}")).to be false
+    end
+  end
 end
