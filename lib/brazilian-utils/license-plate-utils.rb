@@ -101,6 +101,7 @@ module BrazilianUtils
     # @param license_plate [String] The license plate number to be validated
     # @param type [Symbol, String, nil] :old_format, :mercosul, "old_format", or "mercosul".
     #   If not specified, checks for either format.
+    #   A Hash with `format:` ("LLLNNNN" or "LLLNLNN") is also accepted.
     #
     # @return [Boolean] True if the plate number is valid, false otherwise
     #
@@ -129,13 +130,16 @@ module BrazilianUtils
       return false unless license_plate.is_a?(String)
 
       clean = remove_symbols(license_plate)
+      # Dots and slashes are read only between the letters and the rest.
+      clean = clean.sub(%r{\A([A-Za-z]{3})[./]+}, '\1')
 
+      type = type[:format] || type['format'] if type.is_a?(Hash)
       type_str = type.to_s if type
 
       case type_str
-      when 'old_format'
+      when 'old_format', 'LLLNNNN'
         valid_old_format?(clean)
-      when 'mercosul'
+      when 'mercosul', 'LLLNLNN'
         valid_mercosul?(clean)
       else
         valid_old_format?(clean) || valid_mercosul?(clean)

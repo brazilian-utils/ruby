@@ -546,4 +546,12 @@ RSpec.describe BrazilianUtils::LicensePlateUtils do
       end
     end
   end
+
+  describe '.is_valid with a format' do
+    it 'only accepts that format' do
+      expect(described_class.is_valid('ABC1234', format: 'LLLNNNN')).to be true
+      expect(described_class.is_valid('ABC1D23', format: 'LLLNNNN')).to be false
+      expect(described_class.is_valid('ABC1D23', format: 'LLLNLNN')).to be true
+    end
+  end
 end
