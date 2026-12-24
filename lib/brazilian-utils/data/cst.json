@@ -43,15 +43,23 @@
  },
  "icmsCst": {
   "description": "Tabela B - Tributação pelo ICMS (2 digits, used as the last two digits of the 3-digit ICMS CST)",
-  "count": 11,
+  "count": 15,
   "entries": [
    {
     "code": "00",
     "description": "Tributada integralmente"
    },
    {
+    "code": "02",
+    "description": "Tributação monofásica própria sobre combustíveis"
+   },
+   {
     "code": "10",
     "description": "Tributada e com cobrança do ICMS por substituição tributária"
+   },
+   {
+    "code": "15",
+    "description": "Tributação monofásica própria e com responsabilidade pela retenção sobre combustíveis"
    },
    {
     "code": "20",
@@ -78,8 +86,16 @@
     "description": "Com diferimento"
    },
    {
+    "code": "53",
+    "description": "Tributação monofásica sobre combustíveis com recolhimento diferido"
+   },
+   {
     "code": "60",
     "description": "ICMS cobrado anteriormente por substituição tributária"
+   },
+   {
+    "code": "61",
+    "description": "Tributação monofásica sobre combustíveis cobrada anteriormente"
    },
    {
     "code": "70",

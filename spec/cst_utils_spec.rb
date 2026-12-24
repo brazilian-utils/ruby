@@ -47,4 +47,10 @@ RSpec.describe BrazilianUtils::CSTUtils do
       end
     end
   end
+
+  describe 'the single-phase fuel codes (Ajuste SINIEF 01/2023)' do
+    it 'are ICMS codes' do
+      %w[02 15 53 61].each { |code| expect(described_class.is_valid("0#{code}")).to be true }
+    end
+  end
 end

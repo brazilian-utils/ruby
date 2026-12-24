@@ -29,8 +29,8 @@ module BrazilianUtils
     private_class_method :apply_mask
 
     # Normalizes an NCM value to its bare 8 digits: bare digits (string or
-    # integer) are left-padded with zeros to 8; the `NNNN.NN.NN` mask is
-    # read as written. Any other string is rejected.
+    # integer) are left-padded with zeros to 8; the groups of the
+    # `NNNN.NN.NN` mask may be apart by any run of separators. Any other string is rejected.
     #
     # @private
     def self.normalize(value)
@@ -41,7 +41,7 @@ module BrazilianUtils
       raw = value.strip
       return raw.rjust(8, '0') if raw.match?(/\A\d+\z/)
 
-      m = raw.match(/\A(\d{4})\.(\d{2})\.(\d{2})\z/)
+      m = raw.match(%r{\A(\d{4})[\s.\-/]*(\d{2})[\s.\-/]*(\d{2})\z})
       m && "#{m[1]}#{m[2]}#{m[3]}"
     end
 
@@ -51,7 +51,7 @@ module BrazilianUtils
     # as far as the digits go (only the structure changes — use {is_valid}
     # to check the code).
     #
-    # @param value [String, Integer]
+    # @param value [String, Numeric]
     # @param options [Hash] `:pad` left-pads with zeros to 8 digits first.
     # @return [String] An empty string when there is no digit at all.
     def self.format(value, options = {})
@@ -64,7 +64,7 @@ module BrazilianUtils
 
     # Checks whether an NCM code exists in the current table.
     #
-    # @param value [String, Integer]
+    # @param value [String, Numeric]
     # @return [Boolean]
     def self.is_valid(value)
       code = normalize(value)
@@ -80,7 +80,7 @@ module BrazilianUtils
     # Removes NCM formatting and keeps only digits, capped to 8 digits
     # (nothing is left-padded).
     #
-    # @param value [String, Integer]
+    # @param value [String, Numeric]
     # @return [String]
     def self.parse(value)
       return '' unless value.is_a?(String) || value.is_a?(Integer)

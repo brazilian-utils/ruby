@@ -18,7 +18,7 @@ module BrazilianUtils
     # A CSOSN has no printed grouping/mask, so a value with any separator
     # is rejected.
     #
-    # @param value [String, Integer]
+    # @param value [String, Numeric]
     # @return [Boolean]
     def self.is_valid(value)
       return false if value.nil?
@@ -35,7 +35,7 @@ module BrazilianUtils
 
     # Looks up the description of a CSOSN code.
     #
-    # @param value [String, Integer]
+    # @param value [String, Numeric]
     # @return [String, nil]
     def self.get_description(value)
       return nil if value.nil?
