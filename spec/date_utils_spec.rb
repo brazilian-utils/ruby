@@ -560,4 +560,118 @@ RSpec.describe BrazilianUtils::DateUtils do
       end
     end
   end
+
+  describe '.add_business_days at the edges' do
+    it 'moves a Time by days, not by seconds' do
+      expect(described_class.add_business_days(Time.new(2024, 3, 1, 10, 30, 0), 1)).to eq(Time.new(2024, 3, 4, 10, 30, 0))
+      expect(described_class.add_business_days(Time.utc(2024, 3, 4, 10), -1)).to eq(Time.utc(2024, 3, 1, 10))
+      expect(described_class.add_business_days(Time.new(2024, 3, 1, 10, 30, 0, '-05:00'), 1))
+        .to eq(Time.new(2024, 3, 4, 10, 30, 0, '-05:00'))
+    end
+
+    it 'returns nil when it walks out of 1900..2099' do
+      expect(described_class.add_business_days(Date.new(2099, 12, 31), 1)).to be_nil
+      expect(described_class.sub_business_days(Date.new(1900, 1, 2), 5)).to be_nil
+    end
+
+    it 'takes a whole Float' do
+      expect(described_class.add_business_days(Date.new(2024, 3, 1), 1.0)).to eq(Date.new(2024, 3, 4))
+    end
+  end
+
+  describe '.get_holidays with a Hash' do
+    def names(params, type)
+      described_class.get_holidays(params).select { |holiday| holiday[:type] == type }.map { |holiday| holiday[:name] }
+    end
+
+    it 'adds the holidays of the state in force in the year' do
+      expect(names({ year: 2024, stateCode: 'SP' }, :state)).to eq(['Revolução Constitucionalista'])
+      expect(names({ year: 1996, stateCode: 'SP' }, :state)).to eq([])
+      expect(names({ year: 2023, stateCode: 'sp' }, :state)).to include('Dia da Consciência Negra')
+      expect(names({ 'year' => 2026, 'stateCode' => 'RJ' }, :state)).to include('Corpus Christi')
+    end
+
+    it 'has the elections and moves the holidays the law moves' do
+      holidays = described_class.get_holidays(year: 2024, stateCode: 'SC')
+      expect(holidays).to include(name: 'Eleições (primeiro turno)', date: Date.new(2024, 10, 6), type: :national)
+      expect(holidays).to include(name: 'Dia de Santa Catarina de Alexandria', date: Date.new(2024, 12, 1), type: :state)
+    end
+
+    it 'is empty for an unknown state or year' do
+      expect(described_class.get_holidays(year: 2024, stateCode: 'XX')).to eq([])
+      expect(described_class.get_holidays(year: 1899)).to eq([])
+      expect(described_class.get_holidays).to eq([])
+    end
+  end
+
+  describe '.is_holiday with targetDate and stateCode' do
+    it 'checks the holidays of the state' do
+      expect(described_class.is_holiday(targetDate: Date.new(2024, 7, 9), stateCode: 'SP')).to be true
+      expect(described_class.is_holiday(targetDate: Date.new(2024, 7, 9))).to be false
+      expect(described_class.is_holiday(targetDate: Date.new(2024, 1, 1), stateCode: 'XX')).to be false
+    end
+  end
+
+  describe 'the business day options' do
+    it 'stateCode counts the holidays of the state' do
+      expect(described_class.is_business_day(Date.new(2024, 7, 9), stateCode: 'SP')).to be false
+      expect(described_class.is_business_day(Date.new(2024, 7, 9), stateCode: 'RJ')).to be true
+      expect(described_class.is_business_day(Date.new(2024, 7, 9), stateCode: 'XX')).to be false
+      expect(described_class.add_business_days(Date.new(2024, 7, 8), 1, stateCode: 'SP')).to eq(Date.new(2024, 7, 10))
+      expect(described_class.add_business_days(Date.new(2024, 7, 8), 1, stateCode: 'XX')).to be_nil
+      expect(described_class.difference_in_business_days(Date.new(2024, 7, 10), Date.new(2024, 7, 8), stateCode: 'SP')).to eq(1)
+    end
+
+    it 'includeSaturday counts the Saturdays that are not holidays' do
+      expect(described_class.add_business_days(Date.new(2024, 2, 29), 5)).to eq(Date.new(2024, 3, 7))
+      expect(described_class.add_business_days(Date.new(2024, 2, 29), 5, includeSaturday: true)).to eq(Date.new(2024, 3, 6))
+      expect(described_class.is_business_day(Date.new(2024, 11, 2), includeSaturday: true)).to be false
+    end
+
+    it 'includeOptional: false makes the optional holidays business days' do
+      expect(described_class.is_business_day(Date.new(2024, 5, 30), includeOptional: false)).to be true
+      expect(described_class.is_business_day(Date.new(2024, 5, 30), includeOptional: false, stateCode: 'DF')).to be false
+    end
+  end
+
+  describe 'the options of .convert_date_to_text' do
+    it 'write only the month out, or put the weekday first' do
+      expect(described_class.convert_date_to_text('01/01/2024', style: 'month')).to eq('1º de janeiro de 2024')
+      expect(described_class.convert_date_to_text('25/12/2024', weekday: true))
+        .to eq('quarta-feira, vinte e cinco de dezembro de dois mil e vinte e quatro')
+    end
+  end
+
+  describe 'the holidays that move' do
+    def date_of(name, year, state)
+      described_class.get_holidays(year: year, stateCode: state).find { |holiday| holiday[:name] == name }&.fetch(:date)
+    end
+
+    it 'goes from Tuesday to Monday and from Thursday to Friday in Alagoas' do
+      expect(date_of('Dia Estadual do Evangélico', 2021, 'AL')).to eq(Date.new(2021, 11, 29))
+      expect(date_of('Dia Estadual do Evangélico', 2023, 'AL')).to eq(Date.new(2023, 12, 1))
+      expect(date_of('Dia Estadual do Evangélico', 2022, 'AL')).to eq(Date.new(2022, 11, 30))
+    end
+
+    it 'is the first Sunday of March in Pernambuco, until 2017' do
+      expect(date_of('Revolução Pernambucana', 2017, 'PE')).to eq(Date.new(2017, 3, 5))
+      expect(date_of('Revolução Pernambucana', 2018, 'PE')).not_to eq(Date.new(2018, 3, 4))
+    end
+
+    it 'is 15 November for the elections of 2020 and absent in odd years' do
+      expect(date_of('Eleições (primeiro turno)', 2020, 'SP')).to eq(Date.new(2020, 11, 15))
+      expect(date_of('Eleições (primeiro turno)', 2023, 'SP')).to be_nil
+    end
+  end
+
+  describe 'invalid arguments' do
+    it 'are ignored or give nil' do
+      date = Date.new(2024, 3, 1)
+      expect(described_class.sub_business_days(date, 1.5)).to be_nil
+      expect(described_class.add_business_days(Date.new(1800, 1, 1), 1)).to be_nil
+      expect(described_class.difference_in_business_days(date, date, stateCode: 'XX')).to be_nil
+      expect(described_class.convert_date_to_text('01/01/2024', nil)).to eq(described_class.convert_date_to_text('01/01/2024'))
+      expect(described_class.is_holiday(targetDate: 'x', stateCode: 'SP')).to be false
+    end
+  end
 end
