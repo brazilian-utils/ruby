@@ -430,4 +430,36 @@ RSpec.describe BrazilianUtils::LegalProcessUtils do
       expect(described_class.valid?('68476506020233030a00')).to be false
     end
   end
+
+  describe '.get_info' do
+    it 'splits the number' do
+      expect(described_class.get_info('0002080-25.2012.5.15.0049')).to include(
+        sequentialNumber: '0002080', checkDigits: '25', year: 2012, segment: 'labor'
+      )
+    end
+
+    it 'returns nil for an invalid number' do
+      expect(described_class.get_info('0002080-26.2012.5.15.0049')).to be_nil
+    end
+  end
+
+  describe 'the options of .format_legal_process' do
+    it 'pad with zeros' do
+      expect(described_class.format_legal_process('20802520125150049', pad: true)).to eq('0002080-25.2012.5.15.0049')
+    end
+  end
+
+  describe '.generate' do
+    it 'returns nil for a year the number cannot hold' do
+      expect(described_class.generate(10_000)).to be_nil
+    end
+  end
+
+  describe 'incomplete values' do
+    it 'are masked as far as they go with options' do
+      expect(described_class.format_legal_process('00020802', pad: false)).to eq('0002080-2')
+      expect(described_class.format_legal_process(nil, pad: true)).to eq('')
+      expect(described_class.get_info(20_802_520_125_150_049)).to be_nil
+    end
+  end
 end

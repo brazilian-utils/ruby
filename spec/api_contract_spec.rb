@@ -174,6 +174,7 @@ module ApiContract
     # legalProcess
     'legalProcess.format' => ->(a) { LegalProcessUtils.format_legal_process(*a) },
     'legalProcess.generate' => ->(a) { LegalProcessUtils.generate(*a) },
+    'legalProcess.getInfo' => ->(a) { LegalProcessUtils.get_info(*a) },
     'legalProcess.isValid' => ->(a) { LegalProcessUtils.valid?(*a) },
     'legalProcess.parse' => ->(a) { LegalProcessUtils.parse(*a) },
 

@@ -40,11 +40,22 @@ module BrazilianUtils
     def self.normalize(code)
       return nil unless code.is_a?(String) || code.is_a?(Integer)
 
-      digits = code.to_s.gsub(/[-.\s]/, '')
+      raw = code.to_s.strip
+      return raw.gsub(/\D/, '') if raw.match?(%r{\A\d{3}[\s.\-/]*\d\z})
+
+      digits = raw.gsub(/[-.\s]/, '')
       digits.match?(/\A\d{4}\z/) ? digits : nil
     end
 
     private_class_method :normalize
+
+    # @private
+    def self.include_retired?(options)
+      return false unless options.is_a?(Hash)
+
+      %w[include_retired includeLegacy].any? { |name| options[name.to_sym] || options[name] }
+    end
+    private_class_method :include_retired?
 
     # @private
     def self.entry_to_hash(row)
@@ -162,15 +173,15 @@ module BrazilianUtils
     # Returns a copy of the *Natureza Jurídica* table as a map from code to
     # description.
     #
-    # @param params [Hash] `:include_retired` also includes the retired
-    #   codes (default false: only the 92 codes in force).
+    # @param params [Hash] `:include_retired` (or `:includeLegacy`) also
+    #   includes the retired codes (default false: only the 92 codes in force).
     # @return [Hash<String, String>] Mapping from 4-digit codes to descriptions
     #
     # @example
     #   all_codes = list
     #   all_codes["2062"]  #=> "Sociedade Empresária Limitada"
     def self.list(params = {})
-      include_retired = params[:include_retired] || params['include_retired']
+      include_retired = include_retired?(params)
       data = load_data
       result = {}
       data[:in_force].each { |code, row| result[code] = row['description'] }
@@ -190,7 +201,8 @@ module BrazilianUtils
     # 5 Organizações Internacionais e Outras Instituições Extraterritoriais.
     #
     # @param category [Integer, String] The category number (1-5)
-    # @param options [Hash] `:include_retired` also includes retired codes.
+    # @param options [Hash] `:include_retired` (or `:includeLegacy`) also
+    #   includes retired codes.
     #
     # @return [Array<Hash>] The legal natures of the category, in the same
     #   shape as {get}, sorted by code; an empty array for an unknown
@@ -199,7 +211,7 @@ module BrazilianUtils
       category_str = category.to_s
       return [] unless %w[1 2 3 4 5].include?(category_str)
 
-      include_retired = options[:include_retired] || options['include_retired']
+      include_retired = include_retired?(options)
       data = load_data
 
       rows = data[:in_force].values.select { |row| row['category']['code'] == category_str }
