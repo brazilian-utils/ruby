@@ -137,7 +137,7 @@ BrazilianUtils::CEPUtils.get_address('01310100')  # => {...endereço completo...
 # Moeda
 require 'brazilian-utils/currency-utils'
 BrazilianUtils::CurrencyUtils.format_currency(1234.56)  # => "1.234,56"
-BrazilianUtils::CurrencyUtils.number_to_text(1234.56)  # => "mil duzentos e trinta e quatro reais..."
+BrazilianUtils::CurrencyUtils.convert_real_to_text(1234.56)  # => "mil duzentos e trinta e quatro reais..."
 
 # Bancos
 require 'brazilian-utils/bank-utils'
@@ -502,7 +502,7 @@ BrazilianUtils::CEPUtils.get_address('01310100')  # => {...complete address...}
 # Currency
 require 'brazilian-utils/currency-utils'
 BrazilianUtils::CurrencyUtils.format_currency(1234.56)  # => "1.234,56"
-BrazilianUtils::CurrencyUtils.number_to_text(1234.56)  # => "mil duzentos e trinta e quatro reais..."
+BrazilianUtils::CurrencyUtils.convert_real_to_text(1234.56)  # => "mil duzentos e trinta e quatro reais..."
 
 # Banks
 require 'brazilian-utils/bank-utils'
@@ -826,7 +826,7 @@ Most utilities follow these patterns:
 
 **Currency:**
 - `format_currency(value)` - Format as X.XXX,XX (pass `symbol: true` for "R$ X.XXX,XX")
-- `number_to_text(value)` - Convert to Brazilian Portuguese text
+- `convert_real_to_text(value)` - Convert to Brazilian Portuguese text
 
 **Date:**
 - `is_holiday(date, uf)` - Check if date is holiday
