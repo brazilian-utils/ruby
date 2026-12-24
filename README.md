@@ -137,7 +137,7 @@ BrazilianUtils::CEPUtils.get_address('01310100')  # => {...endereço completo...
 # Moeda
 require 'brazilian-utils/currency-utils'
 BrazilianUtils::CurrencyUtils.format_currency(1234.56)  # => "1.234,56"
-BrazilianUtils::CurrencyUtils.number_to_text(1234.56)  # => "mil duzentos e trinta e quatro reais..."
+BrazilianUtils::CurrencyUtils.convert_real_to_text(1234.56)  # => "mil duzentos e trinta e quatro reais..."
 
 # Bancos
 require 'brazilian-utils/bank-utils'
@@ -502,7 +502,7 @@ BrazilianUtils::CEPUtils.get_address('01310100')  # => {...complete address...}
 # Currency
 require 'brazilian-utils/currency-utils'
 BrazilianUtils::CurrencyUtils.format_currency(1234.56)  # => "1.234,56"
-BrazilianUtils::CurrencyUtils.number_to_text(1234.56)  # => "mil duzentos e trinta e quatro reais..."
+BrazilianUtils::CurrencyUtils.convert_real_to_text(1234.56)  # => "mil duzentos e trinta e quatro reais..."
 
 # Banks
 require 'brazilian-utils/bank-utils'
@@ -812,8 +812,9 @@ Most utilities follow these patterns:
 ### Utility-Specific Methods
 
 **CEP:**
-- `get_address(cep)` - Fetch address from CEP
-- `get_cep_information_from_address(uf, city, street)` - Find CEPs
+- `get_address_info(cep)` - Fetch the address of a CEP from more than one provider
+- `get_info_by_address(federalUnit:, city:, street:)` - Find the CEPs of a street
+- `get_address_from_cep(cep)` and `get_cep_information_from_address(uf, city, street)` - Deprecated versions of the two above, on ViaCEP only
 
 **Phone:**
 - `is_valid(phone, type:)` - Validate with type (:mobile or :landline)
@@ -828,7 +829,7 @@ Most utilities follow these patterns:
 
 **Currency:**
 - `format_currency(value)` - Format as X.XXX,XX (pass `symbol: true` for "R$ X.XXX,XX")
-- `number_to_text(value)` - Convert to Brazilian Portuguese text
+- `convert_real_to_text(value)` - Convert to Brazilian Portuguese text
 
 **Date:**
 - `is_holiday(date, uf)` - Check if date is holiday

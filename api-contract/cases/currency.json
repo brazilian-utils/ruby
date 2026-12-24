@@ -11,7 +11,7 @@
       "id": "currency.convertToWords",
       "level": "core",
       "summary": "Formats an amount in Brazilian reais as its \"por extenso\" text, the style people use to write out an amount by hand on checks and contracts.",
-      "description": "Writes an amount in reais in Brazilian Portuguese words (\"por extenso\"), as on checks and contracts.\n\nFor example, `1523.45` becomes `\"mil quinhentos e vinte e três reais e quarenta e cinco centavos\"`.\n\n- The function truncates `value` (does not round it) to 2 decimal places.\n- Singular and plural agree (\"um real\", \"um centavo\", \"zero reais\"). Every other amount takes the plural (\"dois reais\", \"um milhão e um reais\").\n- The function adds the prefix \"menos\" to a negative amount, except when the amount truncates to nothing: `-0.001` is \"zero reais\".\n- The function takes no options. A round million, billion or trillion of reais takes \"de\" (\"um milhão de reais\"), and the centavos, when there are any, follow (\"um bilhão de reais e cinquenta centavos\").\n- Above about 90 trillion reais (`Number.MAX_SAFE_INTEGER / 100`) a number cannot hold cents, so the amount is read as whole reais. The cents are read off the decimal notation of the value, so floating point noise does not change them (`1.15` is \"um real e quinze centavos\").\n- Pending decision (findings §1b): the reference (JS) writes all lower case with no comma between groups. Several libraries capitalize the first word and some add commas.\n- Pending decision (findings §2 #9): for invalid input or an amount above 999 trillion reais, the reference (JS) returns an empty string.",
+      "description": "Writes an amount in reais in Brazilian Portuguese words (\"por extenso\"), as on checks and contracts.\n\nFor example, `1523.45` becomes `\"mil quinhentos e vinte e três reais e quarenta e cinco centavos\"`.\n\n- The function truncates `value` (does not round it) to 2 decimal places.\n- Singular and plural agree (\"um real\", \"um centavo\", \"zero reais\"). Every other amount takes the plural (\"dois reais\", \"um milhão e um reais\").\n- The function adds the prefix \"menos\" to a negative amount, except when the amount truncates to nothing: `-0.001` is \"zero reais\".\n- The function takes no options. A round million, billion or trillion of reais takes \"de\" (\"um milhão de reais\"), and the centavos, when there are any, follow (\"um bilhão de reais e cinquenta centavos\").\n- Above about 90 trillion reais (`Number.MAX_SAFE_INTEGER / 100`) a number cannot hold cents, so the amount is read as whole reais. The cents are read off the decimal notation of the value, so floating point noise does not change them (`1.15` is \"um real e quinze centavos\").\n- It writes all in lower case, with no comma between groups.\n- For invalid input or an amount above 999 trillion reais, it returns an empty string.",
       "params": [
         {
           "name": "value",
@@ -318,6 +318,34 @@
             "returns": "um bilhão de reais e cinquenta centavos"
           },
           "note": "a round billion of reais takes de, and the centavos follow"
+        },
+        {
+          "id": "currency.convertToWords#decision-empty",
+          "args": [
+            ""
+          ],
+          "expect": {
+            "returns": ""
+          },
+          "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: input that is not an amount gives an empty string, not null"
+        },
+        {
+          "id": "currency.convertToWords#cents-above-ten-million",
+          "args": [
+            21000000.74
+          ],
+          "expect": {
+            "returns": "vinte e um milhões de reais e setenta e quatro centavos"
+          }
+        },
+        {
+          "id": "currency.convertToWords#cents-above-a-billion",
+          "args": [
+            5084974773.48
+          ],
+          "expect": {
+            "returns": "cinco bilhões oitenta e quatro milhões novecentos e setenta e quatro mil setecentos e setenta e três reais e quarenta e oito centavos"
+          }
         }
       ]
     },
@@ -325,7 +353,7 @@
       "id": "currency.format",
       "level": "core",
       "summary": "Formats a value as a currency string in Brazilian real (BRL).",
-      "description": "Formats a number in the BRL pattern `1.234,56`.\n\n- A number keeps its sign and its decimals. `options.symbol` (default `false`) prefixes the result with `R$` (`-R$ 1,50` for a negative one). `options.precision` sets the decimal places (default 2, clamped to 0 to 20; a precision that is not a finite number is 2).\n- The function reads a string as `currency.parse` reads it, except that a value without any separator is whole units (`1234` formats as `1.234,00`).\n- A string with no digit reads as 0: `abc` and the empty string format as `0,00`, and `null` also gives `0,00`. A value that is not a finite number (`NaN`, infinite) or cannot be coerced to a number (a symbol, a plain object) returns an empty string. Any other non-string value goes through `Number()`, so `true` formats as `1,00` and `[]` as `0,00`.\n- Pending decision (findings §1b): the reference (JS) adds no currency symbol by default (the `R$ ` prefix is opt-in through `options.symbol`). The other libraries prefix `R$ `.\n- Pending decision (findings §2 #9): for a non-finite or non-numeric value, the reference (JS) returns an empty string. Other libraries return `null`.",
+      "description": "Formats a number in the BRL pattern `1.234,56`.\n\n- A number keeps its sign and its decimals. `options.symbol` (default `false`) prefixes the result with `R$` (`-R$ 1,50` for a negative one). `options.precision` sets the decimal places (default 2, clamped to 0 to 20; a precision that is not a finite number is 2).\n- The function reads a string as `currency.parse` reads it, except that a value without any separator is whole units (`1234` formats as `1.234,00`).\n- A string with no digit reads as 0: `abc` and the empty string format as `0,00`, and `null` also gives `0,00`. A value that is not a finite number (`NaN`, infinite) or cannot be coerced to a number (a symbol, a plain object) returns an empty string. Any other non-string value goes through `Number()`, so `true` formats as `1,00` and `[]` as `0,00`.\n- It adds no currency symbol by default: the `R$ ` prefix is opt-in through `options.symbol`.",
       "params": [
         {
           "name": "value",

@@ -347,6 +347,17 @@ describe BrazilianUtils::CNPJUtils do
     end
   end
 
+  describe 'the options of valid?' do
+    it 'reads the version from a keyword or from a Hash' do
+      [{ version: 2 }, { 'version' => 2 }].each do |options|
+        expect(described_class.valid?('12ABC34501DE35', options)).to be true
+        expect(described_class.valid?('12ABC34501DE36', options)).to be false
+      end
+      expect(described_class.valid?('12ABC34501DE35', version: 2)).to be true
+      [nil, {}, { version: 1 }].each { |options| expect(described_class.valid?('12ABC34501DE35', options)).to be false }
+    end
+  end
+
   describe 'values that are not a CNPJ' do
     it 'format to an empty string with options, and have no info' do
       [nil, 1.5, -1, '', '---'].each { |value| expect(described_class.format_cnpj(value, pad: true)).to eq('') }
