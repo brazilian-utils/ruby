@@ -20,6 +20,7 @@ module ApiContract
   # lib's result. Adding a function to the lib = implementing it + one line here.
   REGISTRY = {
     # areaCode
+    'areaCode.getByMunicipalityCode' => ->(a) { AreaCodeUtils.get_by_municipality_code(*a) },
     'areaCode.getInfo' => ->(a) { AreaCodeUtils.get_info(*a) },
     'areaCode.listByState' => ->(a) { AreaCodeUtils.list_by_state(*a) },
 
@@ -58,6 +59,8 @@ module ApiContract
     'cep.format' => ->(a) { CEPUtils.format_cep(*a) },
     'cep.generate' => ->(a) { CEPUtils.generate(*a) },
     'cep.getAddressInfo' => ->(a) { CEPUtils.get_address_from_cep(*a) },
+    'cep.getInfoByAddress' => ->(a) { CEPUtils.get_cep_information_from_address(*a) },
+    'cep.getState' => ->(a) { CEPUtils.get_state(*a) },
     'cep.isValid' => ->(a) { CEPUtils.valid?(*a) },
     'cep.parse' => ->(a) { CEPUtils.parse(*a) },
 
@@ -188,7 +191,9 @@ module ApiContract
 
     # municipality
     'municipality.getByCode' => ->(a) { MunicipalityUtils.get_by_code(*a) },
+    'municipality.getCodeByName' => ->(a) { MunicipalityUtils.get_code_by_name(*a) },
     'municipality.list' => ->(a) { MunicipalityUtils.list(*a) },
+    'municipality.listByAreaCode' => ->(a) { MunicipalityUtils.list_by_area_code(*a) },
 
     # nbs
     'nbs.format' => ->(a) { NBSUtils.format(*a) },
@@ -254,10 +259,13 @@ module ApiContract
 
     # state
     'state.getByIbgeCode' => ->(a) { StateUtils.get_by_ibge_code(*a) },
+    'state.getCapital' => ->(a) { StateUtils.get_capital(*a) },
     'state.getCodeByName' => ->(a) { StateUtils.get_code_by_name(*a) },
     'state.getNameByCode' => ->(a) { StateUtils.get_name_by_code(*a) },
+    'state.getRegions' => ->(a) { StateUtils.get_regions(*a) },
     'state.getTimezone' => ->(a) { StateUtils.get_timezone(*a) },
     'state.list' => ->(a) { StateUtils.list(*a) },
+    'state.listByRegion' => ->(a) { StateUtils.list_by_region(*a) },
 
     # suframa
     'suframa.format' => ->(a) { SUFRAMAUtils.format(*a) },

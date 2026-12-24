@@ -1,6 +1,7 @@
 require 'json'
 require 'net/http'
 require 'uri'
+require_relative 'state-utils'
 
 module BrazilianUtils
   # Custom exceptions for CEP operations
@@ -71,6 +72,45 @@ module BrazilianUtils
   )
 
   module CEPUtils
+    # CEP ranges of each state, from the Correios table.
+    STATE_RANGES = [
+      ['SP', 1000, 19999],
+      ['RJ', 20000, 28999],
+      ['ES', 29000, 29999],
+      ['MG', 30000, 39999],
+      ['BA', 40000, 48999],
+      ['SE', 49000, 49999],
+      ['PE', 50000, 56999],
+      ['AL', 57000, 57999],
+      ['PB', 58000, 58999],
+      ['RN', 59000, 59999],
+      ['CE', 60000, 63999],
+      ['PI', 64000, 64999],
+      ['MA', 65000, 65999],
+      ['PA', 66000, 68899],
+      ['AP', 68900, 68999],
+      ['AM', 69000, 69299],
+      ['RR', 69300, 69399],
+      ['AM', 69400, 69899],
+      ['AC', 69900, 69999],
+      ['DF', 70000, 72799],
+      ['GO', 72800, 72999],
+      ['DF', 73000, 73699],
+      ['GO', 73700, 76799],
+      ['RO', 76800, 76999],
+      ['TO', 77000, 77999],
+      ['MT', 78000, 78899],
+      ['MS', 79000, 79999],
+      ['PR', 80000, 87999],
+      ['SC', 88000, 89999],
+      ['RS', 90000, 99999]
+    ].freeze
+    private_constant :STATE_RANGES
+
+    # Mask of the options form of the formatter.
+    PATTERN = '00000-000'
+    private_constant :PATTERN
+
     # FORMATTING
     ############
 
@@ -97,13 +137,18 @@ module BrazilianUtils
     # 8-digit CEP, formats it into the standard "12345-678" format.
     #
     # @param cep [String] The input CEP (Postal Code) to be formatted.
+    # @param options [Hash] With `pad:` (Boolean) the value is masked as far as
+    #   it goes, without being validated; `pad: true` left-pads it with zeros
+    #   to the full length.
     # @return [String, nil] The formatted CEP in the "12345-678" format if it's valid,
     #   nil if it's not valid.
     #
     # @example
     #   format_cep("12345678")  #=> "12345-678"
     #   format_cep("12345")     #=> nil
-    def self.format_cep(cep)
+    def self.format_cep(cep, options = {})
+      return format_with_options(cep, options) if options.is_a?(Hash) && !options.empty?
+
       return nil unless valid?(cep)
 
       "#{cep[0..4]}-#{cep[5..7]}"
@@ -240,7 +285,8 @@ module BrazilianUtils
 
     # Fetches CEP (Postal Code) options from a given address using the ViaCEP API.
     #
-    # @param federal_unit [String] The two-letter abbreviation of the Brazilian state.
+    # @param federal_unit [String, Hash] The two-letter abbreviation of the Brazilian state,
+    #   or a Hash with `:federalUnit`, `:city` and `:street`.
     # @param city [String] The name of the city.
     # @param street [String] The name (or substring) of the street.
     # @param raise_exceptions [Boolean] Whether to raise exceptions when the address
@@ -272,7 +318,7 @@ module BrazilianUtils
       # get_cep_information_from_address(state: "SP", city: "São Paulo", street: "Paulista")
       if federal_unit.is_a?(Hash)
         params = federal_unit
-        federal_unit = params[:state] || params[:uf] || params['state'] || params['uf']
+        federal_unit = params[:federalUnit] || params['federalUnit'] || params[:state] || params[:uf] || params['state'] || params['uf']
         city = params[:city] || params['city']
         street = params[:street] || params['street']
         raise_exceptions = params[:raise_exceptions] || params['raise_exceptions'] || raise_exceptions
@@ -358,6 +404,60 @@ module BrazilianUtils
     rescue StandardError
       # Fallback if unicode_normalize is not available
       str.to_s.gsub(' ', '%20')
+    end
+
+    # Masks a value following the format options: progressive mask and
+    # optional zero padding.
+    #
+    # @private
+    def self.format_with_options(value, options)
+      return '' unless value.is_a?(String) || (value.is_a?(Integer) && value.between?(0, 9_007_199_254_740_991))
+
+      digits = value.to_s.gsub(/\D/, '')
+      return '' if digits.empty?
+
+      digits = digits.rjust(PATTERN.count('0'), '0') if option(options, :pad)
+      apply_pattern(digits, PATTERN)
+    end
+
+    # @private
+    def self.apply_pattern(digits, pattern)
+      result = +''
+      position = 0
+      pattern.each_char do |char|
+        break if position >= digits.length
+
+        slot = '0*'.include?(char)
+        result << (char == '0' ? digits[position] : char)
+        position += 1 if slot
+      end
+      result
+    end
+
+    # @private
+    def self.option(options, name)
+      options.key?(name) ? options[name] : options[name.to_s]
+    end
+
+    private_class_method :format_with_options, :apply_pattern, :option
+
+    # Returns the state a CEP belongs to, from the ranges the Correios
+    # publish. It makes no request and does not check that the CEP exists.
+    #
+    # @param value [String, Numeric] Masked or not; an Integer needs its 8
+    #   digits.
+    # @return [Hash, nil] `{ code:, name:, regionCode:, regionName:, ibgeCode: }`,
+    #   nil for an invalid CEP or one out of every range.
+    #
+    # @example
+    #   CEPUtils.get_state('01310-100')[:code] #=> "SP"
+    def self.get_state(value)
+      return nil unless value.is_a?(String) || (value.is_a?(Integer) && !value.negative?)
+      return nil unless value.to_s.match?(%r{\A(?:[\s.\-/]*\d){8}[\s.\-/]*\z})
+
+      prefix = value.to_s.gsub(/\D/, '')[0, 5].to_i
+      uf, = STATE_RANGES.find { |_, first, last| prefix.between?(first, last) }
+      uf && StateUtils.list.find { |state| state[:code] == uf }
     end
   end
 end

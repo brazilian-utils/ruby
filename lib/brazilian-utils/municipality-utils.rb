@@ -1,4 +1,5 @@
 require 'json'
+require_relative 'area-code-utils'
 require_relative 'text-utils'
 
 module BrazilianUtils
@@ -54,5 +55,64 @@ module BrazilianUtils
         .sort_by { |r| TextUtils.remove_accents(r['name']).downcase }
         .map { |r| to_symbolized(r) }
     end
+
+    # Finds the IBGE code of a municipality by its name and state. Accents,
+    # letter case and repeated spaces are ignored.
+    #
+    # @param params [Hash] `:municipalityName` (String) and `:stateCode`
+    #   (String, the UF).
+    # @return [String, nil] The 7-digit IBGE code, nil when the state has no
+    #   municipality with that name.
+    #
+    # @example
+    #   MunicipalityUtils.get_code_by_name(municipalityName: 'sao paulo', stateCode: 'SP') #=> "3550308"
+    def self.get_code_by_name(params)
+      return nil unless params.is_a?(Hash)
+
+      name = params[:municipalityName] || params['municipalityName']
+      state_code = params[:stateCode] || params['stateCode']
+      return nil unless name.is_a?(String) && state_code.is_a?(String)
+
+      code_index[[state_code.strip.upcase, normalize_name(name)]]
+    end
+
+    # Lists the municipalities of an area code (DDD), by state and name.
+    #
+    # @param area_code [String, Numeric]
+    # @return [Array<Hash>] In the same shape as {get_by_code}; an empty array
+    #   for an unknown area code.
+    #
+    # @example
+    #   MunicipalityUtils.list_by_area_code(61).first #=> { code: "5300108", name: "Brasília", stateCode: "DF" }
+    def self.list_by_area_code(area_code)
+      info = AreaCodeUtils.get_info(area_code)
+      return [] unless info
+
+      rows = area_code_index.fetch(info[:areaCode], []).group_by { |row| row['stateCode'] }
+      info[:stateCodes].flat_map { |state_code| rows.fetch(state_code, []).map { |row| to_symbolized(row) } }
+    end
+
+    # @private
+    def self.normalize_name(name)
+      TextUtils.remove_accents(name).gsub(/\s+/, ' ').strip.upcase
+    end
+
+    # Codes by state and normalized name; the first municipality listed wins.
+    #
+    # @private
+    def self.code_index
+      @code_index ||= load_data.each_with_object({}) do |row, index|
+        index[[row['stateCode'], normalize_name(row['name'])]] ||= row['code']
+      end
+    end
+
+    # The rows of each DDD, in the order of the table.
+    #
+    # @private
+    def self.area_code_index
+      @area_code_index ||= load_data.group_by { |row| AreaCodeUtils.get_by_municipality_code(row['code']) }
+    end
+
+    private_class_method :normalize_name, :code_index, :area_code_index
   end
 end

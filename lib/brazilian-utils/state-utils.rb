@@ -8,6 +8,47 @@ module BrazilianUtils
   module StateUtils
     DATA_FILE = File.join(File.dirname(__FILE__), 'data', 'states.json')
 
+    # The 5 regions of Brazil with the code the IBGE gives them.
+    REGIONS = [
+      { code: 'N', name: 'Norte', ibgeCode: 1 },
+      { code: 'NE', name: 'Nordeste', ibgeCode: 2 },
+      { code: 'SE', name: 'Sudeste', ibgeCode: 3 },
+      { code: 'S', name: 'Sul', ibgeCode: 4 },
+      { code: 'CO', name: 'Centro-Oeste', ibgeCode: 5 }
+    ].freeze
+
+    # Capital of each state and its IBGE municipality code.
+    CAPITALS = {
+      'AC' => ['Rio Branco', '1200401'],
+      'AL' => ['Maceió', '2704302'],
+      'AP' => ['Macapá', '1600303'],
+      'AM' => ['Manaus', '1302603'],
+      'BA' => ['Salvador', '2927408'],
+      'CE' => ['Fortaleza', '2304400'],
+      'DF' => ['Brasília', '5300108'],
+      'ES' => ['Vitória', '3205309'],
+      'GO' => ['Goiânia', '5208707'],
+      'MA' => ['São Luís', '2111300'],
+      'MT' => ['Cuiabá', '5103403'],
+      'MS' => ['Campo Grande', '5002704'],
+      'MG' => ['Belo Horizonte', '3106200'],
+      'PA' => ['Belém', '1501402'],
+      'PB' => ['João Pessoa', '2507507'],
+      'PR' => ['Curitiba', '4106902'],
+      'PE' => ['Recife', '2611606'],
+      'PI' => ['Teresina', '2211001'],
+      'RJ' => ['Rio de Janeiro', '3304557'],
+      'RN' => ['Natal', '2408102'],
+      'RS' => ['Porto Alegre', '4314902'],
+      'RO' => ['Porto Velho', '1100205'],
+      'RR' => ['Boa Vista', '1400100'],
+      'SC' => ['Florianópolis', '4205407'],
+      'SP' => ['São Paulo', '3550308'],
+      'SE' => ['Aracaju', '2800308'],
+      'TO' => ['Palmas', '1721000']
+    }.freeze
+    private_constant :REGIONS, :CAPITALS
+
     # @private
     def self.load_data
       @data ||= JSON.parse(File.read(DATA_FILE))
@@ -53,7 +94,8 @@ module BrazilianUtils
     def self.get_by_ibge_code(code)
       return nil if code.nil?
 
-      str = code.to_s.strip
+      # A string may carry the code inside other text, as in "35/SP".
+      str = code.is_a?(String) ? code.gsub(/\D/, '') : code.to_s
       return nil unless str.match?(/\A\d+\z/)
 
       row = load_data.find { |r| r['ibgeCode'] == str.to_i }
@@ -100,6 +142,42 @@ module BrazilianUtils
 
       row = load_data.find { |r| r['code'] == normalized }
       row && row['timezone']
+    end
+
+    # Returns the capital of a state.
+    #
+    # @param state_code [String] The UF, in any letter case.
+    # @return [Hash, nil] `{ code:, name:, stateCode: }`, with the 7-digit IBGE
+    #   code of the municipality.
+    #
+    # @example
+    #   StateUtils.get_capital('SP') #=> { code: "3550308", name: "São Paulo", stateCode: "SP" }
+    def self.get_capital(state_code)
+      return nil unless state_code.is_a?(String)
+
+      uf = state_code.strip.upcase
+      name, code = CAPITALS[uf]
+      code && { code: code, name: name, stateCode: uf }
+    end
+
+    # Lists the 5 regions of Brazil, in the order of their IBGE code.
+    #
+    # @return [Array<Hash>] `[{ code:, name:, ibgeCode: }]`
+    def self.get_regions
+      REGIONS.map(&:dup)
+    end
+
+    # Lists the states of a region, sorted by name.
+    #
+    # @param region_code [String] `"N"`, `"NE"`, `"SE"`, `"S"` or `"CO"`, in any
+    #   letter case.
+    # @return [Array<Hash>] In the same shape as {list}; an empty array for an
+    #   unknown region.
+    def self.list_by_region(region_code)
+      return [] unless region_code.is_a?(String)
+
+      normalized = region_code.strip.upcase
+      list.select { |state| state[:regionCode] == normalized }
     end
   end
 end
