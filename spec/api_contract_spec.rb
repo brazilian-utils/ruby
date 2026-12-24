@@ -147,10 +147,13 @@ module ApiContract
     'currency.parse' => ->(a) { CurrencyUtils.parse(*a) },
 
     # date
+    'date.addBusinessDays' => ->(a) { DateUtils.add_business_days(*a) },
     'date.convertToWords' => ->(a) { DateUtils.convert_date_to_text(*a) },
     'date.differenceInBusinessDays' => ->(a) { DateUtils.difference_in_business_days(*a) },
+    'date.getHolidays' => ->(a) { DateUtils.get_holidays(*a) },
     'date.isBusinessDay' => ->(a) { DateUtils.business_day?(*a) },
     'date.isHoliday' => ->(a) { DateUtils.is_holiday(*a) },
+    'date.subBusinessDays' => ->(a) { DateUtils.sub_business_days(*a) },
 
     # email
     'email.isValid' => ->(a) { EmailUtils.valid?(*a) },
