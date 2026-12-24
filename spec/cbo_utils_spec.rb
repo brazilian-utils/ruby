@@ -97,4 +97,11 @@ RSpec.describe BrazilianUtils::CBOUtils do
   it 'ignores options that are not a Hash' do
     expect(described_class.format('212405', nil)).to eq('2124-05')
   end
+
+  describe 'the table' do
+    it 'has only the occupations of the file of the ministry' do
+      expect(described_class.is_valid('322105')).to be false
+      expect(described_class.get('111320')[:description]).to eq('Ministro do  superior tribunal do trabalho')
+    end
+  end
 end

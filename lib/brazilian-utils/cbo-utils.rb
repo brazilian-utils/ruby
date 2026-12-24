@@ -1,10 +1,14 @@
 require 'json'
+require_relative 'internal'
 
 module BrazilianUtils
   # Utilities for the CBO (Classificação Brasileira de Ocupações) 2002
   # occupation table (6-digit "ocupação" granularity).
   module CBOUtils
     DATA_FILE = File.join(File.dirname(__FILE__), 'data', 'cbo.json')
+    PATTERN = '0000-00'
+    FORMAT = Internal.layout(4, 2)
+    private_constant :PATTERN, :FORMAT
 
     # @private
     def self.load_data
@@ -20,56 +24,18 @@ module BrazilianUtils
     #
     # @private
     def self.normalize(value)
-      return nil if value.nil?
-      return value.to_s.rjust(6, '0') if value.is_a?(Integer)
-      return nil unless value.is_a?(String)
+      return nil unless Internal.code?(value)
 
-      raw = value.strip
-      return raw.rjust(6, '0') if raw.match?(/\A\d+\z/)
-
-      m = raw.match(%r{\A(\d{4})[\s.\-/]*(\d{2})\z})
-      m && "#{m[1]}#{m[2]}"
+      raw = Internal.trim(value)
+      raw = raw.rjust(6, '0') if raw.match?(/\A\d+\z/)
+      Internal.digits(raw) if FORMAT.match?(raw)
     end
 
     private_class_method :normalize
 
-    # Largest integer read as a code (2**53 - 1), the limit every
-    # Brazilian Utils library shares; a larger one is never a code.
-    MAX_INTEGER = 9_007_199_254_740_991
-    private_constant :MAX_INTEGER
-
-    # Applies a progressive mask to a digits-only string: a separator only
-    # appears once a digit follows it.
-    #
-    # @private
-    def self.apply_mask(digits, group_sizes, separators)
-      result = +''
-      position = 0
-      group_sizes.each_with_index do |size, index|
-        chunk = digits[position, size].to_s
-        break if chunk.empty?
-
-        result << separators[index - 1] if index.positive?
-        result << chunk
-        position += size
-      end
-      result
-    end
-
-    private_class_method :apply_mask
-
-    # @private
-    def self.option(options, name)
-      return nil unless options.is_a?(Hash)
-
-      options.key?(name) ? options[name] : options[name.to_s]
-    end
-
-    private_class_method :option
-
     # Checks whether a CBO code exists in the official table.
     #
-    # @param value [String, Numeric]
+    # @param value [String, Integer]
     # @return [Boolean]
     def self.is_valid(value)
       code = normalize(value)
@@ -84,7 +50,7 @@ module BrazilianUtils
 
     # Looks a CBO code up and returns its (bare, 6-digit) code and title.
     #
-    # @param value [String, Numeric]
+    # @param value [String, Integer]
     # @return [Hash, nil]
     def self.get(value)
       code = normalize(value)
@@ -97,31 +63,23 @@ module BrazilianUtils
     # Formats a CBO code as `NNNN-NN`. The mask is progressive and only the
     # structure changes: the code is not looked up in the table.
     #
-    # @param value [String, Numeric]
+    # @param value [String, Integer]
     # @param options [Hash] `pad:` (Boolean) left-pads with zeros to 6 digits.
     # @return [String]
     #
     # @example
     #   CBOUtils.format('212405') #=> '2124-05'
     def self.format(value, options = {})
-      return '' unless value.is_a?(String) || (value.is_a?(Integer) && value.between?(0, MAX_INTEGER))
-
-      digits = value.to_s.gsub(/\D/, '')
-      return '' if digits.empty?
-
-      digits = digits.rjust(6, '0') if option(options, :pad)
-      apply_mask(digits, [4, 2], ['-'])
+      Internal.mask(Internal.digits(value), PATTERN, Internal.option(options, :pad))
     end
 
     # Removes CBO formatting and keeps only digits, capped to 6 digits
     # (nothing is left-padded).
     #
-    # @param value [String, Numeric]
+    # @param value [String, Integer]
     # @return [String]
     def self.parse(value)
-      return '' unless value.is_a?(String) || value.is_a?(Integer)
-
-      value.to_s.gsub(/\D/, '')[0, 6]
+      Internal.digits(value)[0, 6]
     end
   end
 end

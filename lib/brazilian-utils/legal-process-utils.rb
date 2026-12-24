@@ -1,4 +1,4 @@
-require 'json'
+require_relative 'internal'
 
 module BrazilianUtils
   # Utilities for formatting, validating, and generating Brazilian Legal Process IDs.
@@ -48,10 +48,8 @@ module BrazilianUtils
 
     # Mask of the options form of the formatter.
     PATTERN = '0000000-00.0000.0.00.0000'
-    private_constant :PATTERN
-
-    # Path to the JSON file containing valid tribunal and foro IDs
-    DATA_FILE = File.join(File.dirname(__FILE__), 'data', 'legal_process_ids.json')
+    FORMAT = /\A#{[7, 2, 4, 1, 2, 4].map { |size| "(\\d{#{size}})" }.join(Internal::SEPARATORS)}\z/.freeze
+    private_constant :PATTERN, :FORMAT
 
     # Removes specific symbols (dots and hyphens) from a legal process ID.
     #
@@ -79,14 +77,14 @@ module BrazilianUtils
 
     # Formats a legal process ID into the standard format.
     #
-    # Takes a 20-digit string and formats it as: NNNNNNN-DD.AAAA.J.TR.OOOO
+    # The mask NNNNNNN-DD.AAAA.J.TR.OOOO is applied as far as the digits go and
+    # the check digits are not verified: use {is_valid} for that.
     #
-    # @param legal_process_id [String] A 20-digit string representing the legal process ID
+    # @param legal_process_id [String, Integer] The legal process ID, with or without formatting
     #
-    # @param options [Hash] With `pad:` (Boolean) the value is masked as far as
-    #   it goes, without being validated; `pad: true` left-pads it with zeros
-    #   to the full length.
-    # @return [String, nil] The formatted legal process ID, or nil if the input is invalid
+    # @param options [Hash] `:pad` left-pads the digits with zeros to the full
+    #   length first.
+    # @return [String] An empty string when there is no digit to format.
     #
     # @example
     #   format_legal_process("12345678901234567890")
@@ -95,23 +93,10 @@ module BrazilianUtils
     #   format_legal_process("98765432109876543210")
     #   #=> "9876543-21.0987.6.54.3210"
     #
-    #   format_legal_process("123")
-    #   #=> nil
+    #   format_legal_process("12345678")
+    #   #=> "1234567-8"
     def self.format_legal_process(legal_process_id, options = {})
-      return format_with_options(legal_process_id, options) if options.is_a?(Hash) && !options.empty?
-
-      return nil unless legal_process_id.is_a?(String)
-      return nil unless legal_process_id =~ /^\d{20}$/
-
-      # Extract fields: NNNNNNN DD AAAA J TR OOOO
-      nnnnnnn = legal_process_id[0, 7]
-      dd = legal_process_id[7, 2]
-      aaaa = legal_process_id[9, 4]
-      j = legal_process_id[13, 1]
-      tr = legal_process_id[14, 2]
-      oooo = legal_process_id[16, 4]
-
-      "#{nnnnnnn}-#{dd}.#{aaaa}.#{j}.#{tr}.#{oooo}"
+      Internal.mask(Internal.digits(legal_process_id), PATTERN, Internal.option(options, :pad))
     end
 
     # Checks if a legal process ID is valid.
@@ -119,8 +104,8 @@ module BrazilianUtils
     # This function validates:
     # 1. The format (20 digits)
     # 2. The checksum (DD verification digits)
-    # 3. The segment (J) and tribunal (TR) against Resolução CNJ 65/2008, or the
-    #    tribunal and foro (OOOO) combination against the table of the gem
+    # 3. The segment (J) and tribunal (TR), against Resolução CNJ 65/2008. The
+    #    unit of origin (OOOO) is not checked: each tribunal codifies its own
     #
     # This function does not verify if the legal process ID corresponds to a real case;
     # it only validates the format and structure of the ID.
@@ -131,36 +116,16 @@ module BrazilianUtils
     # @return [Boolean] Returns true if the legal process ID is valid, false otherwise
     #
     # @example
-    #   is_valid("68476506020233030000")
+    #   is_valid("00020802520125150049")
     #   #=> true
     #
-    #   is_valid("5180823-36.2023.3.03.0000")
+    #   is_valid("0002080-25.2012.5.15.0049")
     #   #=> true
     #
     #   is_valid("123")
     #   #=> false
     def self.is_valid(legal_process_id)
-      return false unless legal_process_id.is_a?(String)
-      return true if get_info(legal_process_id)
-
-      clean_id = remove_symbols(legal_process_id)
-      return false unless clean_id =~ /^\d{20}$/
-
-      # Extract fields
-      nnnnnnn = clean_id[0, 7]
-      dd = clean_id[7, 2]
-      aaaa = clean_id[9, 4]
-      j = clean_id[13, 1]
-      tr = clean_id[14, 2]
-      oooo = clean_id[16, 4]
-
-      # Validate checksum
-      base_for_checksum = nnnnnnn + aaaa + j + tr + oooo
-      expected_dd = checksum(base_for_checksum.to_i)
-      return false unless dd == expected_dd
-
-      # Validate tribunal and foro against JSON data
-      validate_tribunal_and_foro(j.to_i, tr.to_i, oooo.to_i)
+      !get_info(legal_process_id).nil?
     end
 
     # Alias for is_valid to provide Ruby-style naming
@@ -199,31 +164,14 @@ module BrazilianUtils
         orgao = options[:court] || options[:orgao] || options['court'] || options['orgao']
       end
       orgao ||= rand(1..9)
+      return nil unless year.is_a?(Integer) && year.between?(Time.now.year, 9999)
 
-      return nil if year < Time.now.year || year > 9999
-      return nil unless (1..9).include?(orgao)
+      tribunals = TRIBUNALS[orgao.to_s]
+      return nil unless orgao.is_a?(Integer) && tribunals
 
-      data = load_legal_process_data
-      return nil unless data
-
-      orgao_data = data["orgao_#{orgao}"]
-      return nil unless orgao_data
-
-      # Get random tribunal and foro
-      tribunals = orgao_data['id_tribunal']
-      foros = orgao_data['id_foro']
-      
-      tr = tribunals[rand(tribunals.length)].to_s.rjust(2, '0')
-      oooo = foros[rand(foros.length)].to_s.rjust(4, '0')
-      
-      # Generate random sequential number
-      nnnnnnn = rand(0..9999999).to_s.rjust(7, '0')
-      
-      # Calculate checksum
-      base_for_checksum = nnnnnnn + year.to_s + orgao.to_s + tr + oooo
-      dd = checksum(base_for_checksum.to_i)
-      
-      "#{nnnnnnn}#{dd}#{year}#{orgao}#{tr}#{oooo}"
+      sequential = Kernel.format('%07d', rand(10**7))
+      tail = Kernel.format('%d%d%02d%04d', year, orgao, tribunals.sample, rand(10**4))
+      "#{sequential}#{checksum("#{sequential}#{tail}".to_i)}#{tail}"
     end
 
     # Calculates the checksum (verification digits) for a legal process ID.
@@ -245,51 +193,6 @@ module BrazilianUtils
 
     private_class_method :checksum
 
-    # Validates if a tribunal and foro combination is valid for a given orgao.
-    #
-    # @param orgao [Integer] The judicial segment (1-9)
-    # @param tribunal [Integer] The court number
-    # @param foro [Integer] The court of origin number
-    #
-    # @return [Boolean] True if the combination is valid, false otherwise
-    #
-    # @private
-    def self.validate_tribunal_and_foro(orgao, tribunal, foro)
-      return false unless (1..9).include?(orgao)
-
-      data = load_legal_process_data
-      return false unless data
-
-      orgao_data = data["orgao_#{orgao}"]
-      return false unless orgao_data
-
-      tribunals = orgao_data['id_tribunal']
-      foros = orgao_data['id_foro']
-
-      tribunals.include?(tribunal) && foros.include?(foro)
-    end
-
-    private_class_method :validate_tribunal_and_foro
-
-    # Loads the legal process data from the JSON file.
-    #
-    # @return [Hash, nil] The parsed JSON data, or nil if the file cannot be loaded
-    #
-    # @private
-    def self.load_legal_process_data
-      return @legal_process_data if @legal_process_data
-
-      if File.exist?(DATA_FILE)
-        @legal_process_data = JSON.parse(File.read(DATA_FILE))
-      else
-        nil
-      end
-    rescue JSON::ParserError, Errno::ENOENT
-      nil
-    end
-
-    private_class_method :load_legal_process_data
-
     # Removes legal process formatting and keeps only digits, capped to 20
     # digits.
     #
@@ -301,45 +204,8 @@ module BrazilianUtils
     #   parse("0002080-25.2012.5.15.0049")  #=> "00020802520125150049"
     #   parse("00020802520125150049123")    #=> "00020802520125150049"
     def self.parse(value)
-      return '' unless value.is_a?(String) || value.is_a?(Integer)
-
-      value.to_s.gsub(/\D/, '')[0, 20]
+      Internal.digits(value)[0, 20]
     end
-
-    # Masks a value following the format options: progressive mask and
-    # optional zero padding.
-    #
-    # @private
-    def self.format_with_options(value, options)
-      return '' unless value.is_a?(String) || (value.is_a?(Integer) && value.between?(0, 9_007_199_254_740_991))
-
-      digits = value.to_s.gsub(/\D/, '')
-      return '' if digits.empty?
-
-      digits = digits.rjust(PATTERN.count('0'), '0') if option(options, :pad)
-      apply_pattern(digits, PATTERN)
-    end
-
-    # @private
-    def self.apply_pattern(digits, pattern)
-      result = +''
-      position = 0
-      pattern.each_char do |char|
-        break if position >= digits.length
-
-        slot = '0*'.include?(char)
-        result << (char == '0' ? digits[position] : char)
-        position += 1 if slot
-      end
-      result
-    end
-
-    # @private
-    def self.option(options, name)
-      options.key?(name) ? options[name] : options[name.to_s]
-    end
-
-    private_class_method :format_with_options, :apply_pattern, :option
 
     # Reads the fields of a legal process number, masked (spaces, dots,
     # hyphens and slashes between the groups) or not. The unit of origin is
@@ -357,7 +223,7 @@ module BrazilianUtils
     def self.get_info(value)
       return nil unless value.is_a?(String)
 
-      match = value.strip.match(%r{\A(\d{7})[\s.\-/]*(\d{2})[\s.\-/]*(\d{4})[\s.\-/]*(\d)[\s.\-/]*(\d{2})[\s.\-/]*(\d{4})\z})
+      match = FORMAT.match(Internal.trim(value))
       return nil unless match
 
       sequential, check_digits, year, segment, tribunal, origin = match.captures

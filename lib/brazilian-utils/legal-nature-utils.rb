@@ -1,4 +1,5 @@
 require 'json'
+require_relative 'internal'
 
 module BrazilianUtils
   # Utilities for consulting and validating the official *Natureza Jurídica* (Legal Nature)
@@ -15,6 +16,9 @@ module BrazilianUtils
   # Source: https://concla.ibge.gov.br/images/concla/documentacao/CONCLA-TNJ2021-NotasExplicativas.pdf
   module LegalNatureUtils
     DATA_FILE = File.join(File.dirname(__FILE__), 'data', 'legal_nature.json')
+    PATTERN = '000-0'
+    FORMAT = Internal.layout(3, 1)
+    private_constant :PATTERN, :FORMAT
 
     # @private
     def self.load_data
@@ -30,21 +34,11 @@ module BrazilianUtils
 
     private_class_method :load_data
 
-    # Normalizes a legal nature code: strips hyphens, dots and whitespace,
-    # and requires exactly 4 digits.
-    #
-    # @param code [String, Integer] The code to normalize
-    # @return [String, nil] The normalized 4-digit code, or nil if invalid
+    # The 4 digits of a code written as `NNNN` or `NNN-N`, or nil.
     #
     # @private
     def self.normalize(code)
-      return nil unless code.is_a?(String) || code.is_a?(Integer)
-
-      raw = code.to_s.strip
-      return raw.gsub(/\D/, '') if raw.match?(%r{\A\d{3}[\s.\-/]*\d\z})
-
-      digits = raw.gsub(/[-.\s]/, '')
-      digits.match?(/\A\d{4}\z/) ? digits : nil
+      Internal.digits(code) if Internal.code?(code) && FORMAT.match?(Internal.trim(code))
     end
 
     private_class_method :normalize
@@ -77,7 +71,7 @@ module BrazilianUtils
     # list of codes retired by a past revision.
     #
     # @param code [String] The code to be validated. Accepts "NNNN" or
-    #   "NNN-N", with hyphens/dots/whitespace tolerated around the digits.
+    #   "NNN-N", with any separators before the last digit.
     #
     # @return [Boolean] Returns true if the normalized code exists in the
     #   official table (in force or retired), false otherwise.
@@ -142,8 +136,8 @@ module BrazilianUtils
 
     # Formats a legal nature code as `NNN-N`.
     #
-    # The mask is applied as far as the digits go (fewer than 4 digits are
-    # returned unmasked); use {is_valid} to check the code first.
+    # The mask is applied as far as the digits go; use {is_valid} to check the
+    # code.
     #
     # @param value [String, Integer] The value to format.
     # @param options [Hash] `:pad` left-pads the value with zeros to 4
@@ -152,14 +146,10 @@ module BrazilianUtils
     #
     # @example
     #   format("2062")           #=> "206-2"
-    #   format("206-2")          #=> "206-2"
+    #   format("20621")          #=> "206-2"
     #   format("206")            #=> "206"
     def self.format(value, options = {})
-      digits = value.to_s.gsub(/\D/, '')
-      digits = digits.rjust(4, '0') if options[:pad] || options['pad']
-      return digits if digits.length < 4
-
-      "#{digits[0, 3]}-#{digits[3]}"
+      Internal.mask(Internal.digits(value), PATTERN, Internal.option(options, :pad))
     end
 
     # Generates a random valid legal nature code (4 digits), drawn only
@@ -185,8 +175,10 @@ module BrazilianUtils
       data = load_data
       result = {}
       data[:in_force].each { |code, row| result[code] = row['description'] }
-      data[:retired].each { |code, row| result[code] = row['description'] } if include_retired
-      result
+      return result unless include_retired
+
+      data[:retired].each { |code, row| result[code] = row['description'] }
+      result.sort.to_h
     end
 
     class << self
@@ -242,9 +234,7 @@ module BrazilianUtils
     # @example
     #   parse("206-2")  #=> "2062"
     def self.parse(value)
-      return '' unless value.is_a?(String) || value.is_a?(Integer)
-
-      value.to_s.gsub(/\D/, '')[0, 4]
+      Internal.digits(value)[0, 4]
     end
   end
 end

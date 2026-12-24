@@ -42,6 +42,7 @@ RSpec.describe BrazilianUtils::RegistroProfissionalUtils do
 
     it 'rejects an unknown council' do
       expect(described_class.is_valid(value: '123456/SP', council: 'CREA')).to be false
+      expect(described_class.is_valid(value: '123456/SP', council: 'oab')).to be false
     end
 
     it 'rejects a non-Hash argument' do
