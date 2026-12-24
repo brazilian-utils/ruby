@@ -1,5 +1,27 @@
 module BrazilianUtils
   module CPFUtils
+    # States of each fiscal region (Região Fiscal of the Receita Federal), by
+    # the 9th digit of the CPF; `0` is the 10th region.
+    FISCAL_REGION_STATES = {
+      '1' => %w[DF GO MT MS TO],
+      '2' => %w[AC AP AM PA RO RR],
+      '3' => %w[CE MA PI],
+      '4' => %w[AL PB PE RN],
+      '5' => %w[BA SE],
+      '6' => %w[MG],
+      '7' => %w[ES RJ],
+      '8' => %w[SP],
+      '9' => %w[PR SC],
+      '0' => %w[RS]
+    }.freeze
+    private_constant :FISCAL_REGION_STATES
+
+    # Mask of the options form of the formatter.
+    PATTERN = '000.000.000-00'
+    # Same mask with the digits hidden by `obfuscate:`.
+    OBFUSCATED_PATTERN = '***.000.000-**'
+    private_constant :PATTERN, :OBFUSCATED_PATTERN
+
     # FORMATTING
     ############
 
@@ -68,13 +90,19 @@ module BrazilianUtils
     # formatting visual aid symbols for display.
     #
     # @param cpf [String] A numbers-only CPF string.
+    # @param options [Hash] With at least one option the value is masked as far
+    #   as it goes, without being validated:
+    #   `pad:` (Boolean) left-pads with zeros to the full length;
+    #   `obfuscate:` (Boolean) hides digits with asterisks (***.000.000-**).
     # @return [String, nil] A formatted CPF string with standard visual aid symbols,
     #   nil if the input is invalid.
     #
     # @example
     #   format_cpf("82178537464")   #=> "821.785.374-64"
     #   format_cpf("55550207753")   #=> "555.502.077-53"
-    def self.format_cpf(cpf)
+    def self.format_cpf(cpf, options = {})
+      return format_with_options(cpf, options) if options.is_a?(Hash) && !options.empty?
+
       return nil unless valid?(cpf)
 
       format('%s.%s.%s-%s',
@@ -132,13 +160,19 @@ module BrazilianUtils
     #
     # This function generates a random valid CPF string.
     #
+    # @param state [String, nil] Optional UF: the 9th digit is then the one of
+    #   its fiscal region. An unknown UF is ignored.
     # @return [String] A random valid CPF string.
     #
     # @example
     #   generate()   #=> "10895948109"
     #   generate()   #=> "52837606502"
-    def self.generate
-      base = format('%09d', rand(1..999_999_998))
+    def self.generate(state = nil)
+      uf = state.to_s.strip.upcase
+      region = FISCAL_REGION_STATES.keys.find { |digit| FISCAL_REGION_STATES[digit].include?(uf) }
+      base = '0' * 9
+      # A CPF with 9 equal digits in its base is never valid.
+      base = format('%08d', rand(100_000_000)) + (region || rand(10).to_s) while base.chars.uniq.length == 1
       base + checksum(base)
     end
 
@@ -200,6 +234,73 @@ module BrazilianUtils
       return '' unless value.is_a?(String) || value.is_a?(Integer)
 
       value.to_s.gsub(/\D/, '')[0, 11]
+    end
+
+    # Masks a value following the format options: progressive mask, optional
+    # zero padding and optional obfuscation (`*` in the pattern hides a
+    # digit).
+    #
+    # @private
+    def self.format_with_options(value, options)
+      return '' unless value.is_a?(String) || (value.is_a?(Integer) && value.between?(0, 9_007_199_254_740_991))
+
+      digits = value.to_s.gsub(/\D/, '')
+      return '' if digits.empty?
+
+      pattern = option(options, :obfuscate) ? OBFUSCATED_PATTERN : PATTERN
+      digits = digits.rjust(pattern.count('0*'), '0') if option(options, :pad)
+      apply_pattern(digits, pattern)
+    end
+
+    # @private
+    def self.apply_pattern(digits, pattern)
+      result = +''
+      position = 0
+      pattern.each_char do |char|
+        break if position >= digits.length
+
+        slot = '0*'.include?(char)
+        result << (char == '0' ? digits[position] : char)
+        position += 1 if slot
+      end
+      result
+    end
+
+    # @private
+    def self.option(options, name)
+      options.key?(name) ? options[name] : options[name.to_s]
+    end
+
+    private_class_method :format_with_options, :apply_pattern, :option
+
+    # Reads the fields of a CPF, masked (spaces, dots, hyphens and slashes
+    # between the groups) or not.
+    #
+    # @param value [String]
+    # @return [Hash, nil] `{ base:, fiscalRegion:, states:, checkDigits: }`, nil
+    #   if the CPF is invalid. `states` lists the states of the fiscal region
+    #   of the first registration, not of birth or residence.
+    #
+    # @example
+    #   get_info('123.456.789-09')
+    #   #=> { base: '12345678', fiscalRegion: '9', states: ['PR', 'SC'], checkDigits: '09' }
+    def self.get_info(value)
+      return nil unless value.is_a?(String)
+      return nil unless value.strip.match?(%r{\A\d{3}[\s.\-/]*\d{3}[\s.\-/]*\d{3}[\s.\-/]*\d{2}\z})
+
+      digits = value.gsub(/\D/, '')
+      return nil unless valid?(digits)
+
+      {
+        base: digits[0, 8],
+        fiscalRegion: digits[8],
+        states: FISCAL_REGION_STATES[digits[8]].dup,
+        checkDigits: digits[9, 2]
+      }
+    end
+
+    class << self
+      alias is_valid valid?
     end
   end
 end
