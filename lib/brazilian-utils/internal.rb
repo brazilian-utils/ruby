@@ -8,6 +8,11 @@ module BrazilianUtils
     # brazilian-utils library.
     MAX_INTEGER = 9_007_199_254_740_991
 
+    # The UFs.
+    STATE_CODES = %w[
+      AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO
+    ].freeze
+
     # Zero or more of the characters accepted between the groups of a code.
     SEPARATORS = '[[:space:].\-/]*'.freeze
 

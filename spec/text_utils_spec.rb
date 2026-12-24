@@ -77,4 +77,21 @@ RSpec.describe BrazilianUtils::TextUtils do
   it 'ignores options that are not a Hash' do
     expect(described_class.capitalize('fulano DE tal', nil)).to eq('Fulano de Tal')
   end
+
+  describe 'capitalize on company names and addresses' do
+    {
+      'padaria do zé ltda me' => 'Padaria do Zé LTDA ME',
+      'casa de carnes s/a' => 'Casa de Carnes S/A',
+      'banco do brasil s.a.' => 'Banco do Brasil S.A.',
+      'diga-me seu nome' => 'Diga-Me Seu Nome',
+      'rua xv de novembro' => 'Rua XV de Novembro',
+      "santo antônio d'oeste - mt" => "Santo Antônio d'Oeste - MT",
+      'santana/rs' => 'Santana/RS',
+      'maria pa silva' => 'Maria Pa Silva',
+      'meu cpf e rg' => 'Meu CPF e RG',
+      'straße ßeta' => 'Straße ßeta'
+    }.each do |text, expected|
+      it("writes #{expected}") { expect(described_class.capitalize(text)).to eq(expected) }
+    end
+  end
 end
