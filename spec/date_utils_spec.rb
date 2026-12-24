@@ -674,4 +674,65 @@ RSpec.describe BrazilianUtils::DateUtils do
       expect(described_class.is_holiday(targetDate: 'x', stateCode: 'SP')).to be false
     end
   end
+
+  # The api-contract suite has no cases for the business day functions, since JSON has no
+  # dates. These are the ones from the JavaScript library's own tests.
+  describe 'the business day cases of the JavaScript library' do
+    def day(text)
+      Date.iso8601(text)
+    end
+
+    {
+      ['2024-01-02'] => true, ['2024-01-06'] => false, ['2024-01-07'] => false, ['2024-01-01'] => false,
+      ['2024-05-30'] => false, ['2100-01-04'] => false, ['1899-12-29'] => false, ['2099-12-31'] => true,
+      ['2024-07-09'] => true, ['2024-07-09', { stateCode: 'SP' }] => false, ['2024-07-10', { stateCode: 'XX' }] => false,
+      ['2024-07-10', { stateCode: '' }] => false, ['2024-07-09', { stateCode: ' sp ' }] => false,
+      ['2024-07-10', { stateCode: 'sp' }] => true, ['2024-07-09', { stateCode: 5 }] => false,
+      ['2025-08-11', { stateCode: 'SC' }] => true, ['2025-08-17', { stateCode: 'SC' }] => false,
+      ['2024-02-13', { stateCode: 'RJ', includeOptional: false }] => false,
+      ['2024-02-12', { stateCode: 'RJ', includeOptional: false }] => true,
+      ['2024-02-13', { stateCode: 'SP', includeOptional: false }] => true,
+      ['2008-02-05', { stateCode: 'RJ', includeOptional: false }] => true,
+      ['2009-02-24', { stateCode: 'RJ', includeOptional: false }] => false,
+      ['2024-05-30', { stateCode: 'DF', includeOptional: false }] => false,
+      ['2024-02-13', { includeOptional: false }] => true, ['2024-02-14'] => true,
+      ['2024-01-01', { includeOptional: false }] => false, ['2024-01-06', { includeSaturday: true }] => true,
+      ['2024-01-07', { includeSaturday: true }] => false, ['2024-11-02', { includeSaturday: true }] => false
+    }.each do |(date, options), expected|
+      it "is_business_day(#{date}, #{options.inspect}) is #{expected}" do
+        expect(described_class.is_business_day(day(date), options || {})).to be expected
+      end
+    end
+
+    {
+      ['2014-09-01', 10] => '2014-09-15', ['2024-01-02', 1] => '2024-01-03', ['2024-01-05', 1] => '2024-01-08',
+      ['2100-01-04', 1] => nil, ['2099-12-31', 1] => nil, ['1900-01-02', -1] => nil, ['1900-01-02', 0] => '1900-01-02',
+      ['2150-01-01', 0] => nil, ['2024-12-31', 1] => '2025-01-02', ['2024-12-30', 2] => '2025-01-02',
+      ['2024-07-08', 1, { stateCode: 'SP' }] => '2024-07-10', ['2024-07-08', 1] => '2024-07-09',
+      ['2024-02-09', 1] => '2024-02-14', ['2024-02-09', 1, { includeOptional: false }] => '2024-02-12',
+      ['2024-01-05', 1, { includeSaturday: true }] => '2024-01-06', ['2024-11-01', 1, { includeSaturday: true }] => '2024-11-04',
+      ['2024-01-08', 6, { includeSaturday: true }] => '2024-01-15', ['2024-01-08', 6] => '2024-01-16',
+      ['2024-01-08', -1] => '2024-01-05', ['2024-01-08', -1, { includeSaturday: true }] => '2024-01-06',
+      ['2024-01-06', 0] => '2024-01-06', ['2024-01-08', 1.5] => nil, ['2024-01-08', 1, { stateCode: 'XX' }] => nil
+    }.each do |(date, amount, options), expected|
+      it "add_business_days(#{date}, #{amount}, #{options.inspect}) is #{expected.inspect}, and sub_business_days undoes the sign" do
+        expect(described_class.add_business_days(day(date), amount, options || {})).to eq(expected && day(expected))
+        expect(described_class.sub_business_days(day(date), -amount, options || {})).to eq(expected && day(expected))
+      end
+    end
+
+    {
+      %w[2014-07-20 2014-01-10] => 130, %w[2024-01-02 2024-01-02] => 0, %w[2024-01-03 2024-01-02] => 1,
+      %w[2024-01-02 2024-01-01] => 0, %w[2024-01-08 2024-01-05] => 1, %w[2100-01-05 2100-01-04] => nil,
+      %w[2100-01-04 2099-12-31] => nil, %w[1900-01-02 1899-12-29] => nil, %w[2024-01-02 2024-01-03] => -1,
+      %w[2024-01-06 2024-01-07] => 0, %w[2025-01-03 2024-12-30] => 3,
+      ['2024-07-10', '2024-07-08', { stateCode: 'SP' }] => 1, %w[2024-07-10 2024-07-08] => 2,
+      %w[2024-02-14 2024-02-09] => 1, ['2024-02-14', '2024-02-12', { includeOptional: false }] => 2,
+      ['2024-01-08', '2024-01-01', { includeSaturday: true }] => 5, ['2024-11-11', '2024-11-01', { includeSaturday: true }] => 7
+    }.each do |(later, earlier, options), expected|
+      it "difference_in_business_days(#{later}, #{earlier}, #{options.inspect}) is #{expected.inspect}" do
+        expect(described_class.difference_in_business_days(day(later), day(earlier), options || {})).to eq(expected)
+      end
+    end
+  end
 end
