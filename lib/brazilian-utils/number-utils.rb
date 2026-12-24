@@ -54,7 +54,8 @@ module BrazilianUtils
       groups.each_with_index do |group, index|
         next if group.zero?
 
-        group_text = convert_group(group, gender)
+        # "Milhão" and the scales above it are masculine nouns: "um milhão", "duas mil".
+        group_text = convert_group(group, index >= 2 ? :masculine : gender)
         scale_name = group == 1 ? scales[index] : scales_plural[index]
 
         parts << if scale_name.empty?

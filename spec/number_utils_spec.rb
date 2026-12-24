@@ -66,6 +66,15 @@ RSpec.describe BrazilianUtils::NumberUtils do
       it 'agrees the hundreds' do
         expect(described_class.convert_to_words(200, gender: :feminine)).to eq('duzentas')
       end
+
+      it 'keeps the count of millions, billions and trillions masculine' do
+        {
+          1_000_000 => 'um milhão', 2_000_002 => 'dois milhões e duas', 201_000_000 => 'duzentos e um milhões',
+          1_000_000_000 => 'um bilhão', 2_000_000_000_000 => 'dois trilhões', -1_002_000 => 'menos um milhão e duas mil'
+        }.each do |value, words|
+          expect(described_class.convert_to_words(value, gender: :feminine)).to eq(words)
+        end
+      end
     end
   end
 end
