@@ -1,6 +1,6 @@
 module BrazilianUtils
   # Utilities for the Brazilian IBAN: `BR` + 2 ISO 7064 MOD 97-10 check
-  # digits + an 8-digit bank ISPB + a 5-digit branch + a 10-digit account +
+  # digits + an 8-character bank ISPB + a 5-digit branch + a 10-digit account +
   # a 1-letter account type + a 1-character owner indicator (29 characters
   # total).
   module IBANUtils
@@ -85,7 +85,7 @@ module BrazilianUtils
       return false unless compact
       return false unless compact.start_with?('BR')
       return false unless compact[2, 2].match?(/\A\d{2}\z/)
-      return false unless compact[4, 8].match?(/\A\d{8}\z/)
+      return false unless compact[4, 8].match?(/\A[0-9A-Z]{8}\z/)
       return false unless compact[12, 5].match?(/\A\d{5}\z/)
       return false unless compact[17, 10].match?(/\A\d{10}\z/)
       return false unless compact[27, 1].match?(/\A[A-Z]\z/)

@@ -155,8 +155,12 @@ RSpec.describe BrazilianUtils::BoletoUtils do
       end
     end
 
-    it 'returns nil for type: "arrecadacao" (not implemented)' do
-      expect(described_class.generate(type: 'arrecadacao')).to be_nil
+    it 'generates a valid boleto de arrecadação for type: "arrecadacao"' do
+      50.times do
+        boleto = described_class.generate(type: 'arrecadacao')
+        expect(boleto).to match(/\A8\d{47}\z/)
+        expect(described_class.is_valid(boleto)).to be true
+      end
     end
   end
 
@@ -177,6 +181,88 @@ RSpec.describe BrazilianUtils::BoletoUtils do
 
     it 'returns nil for an empty string' do
       expect(described_class.get_info('')).to be_nil
+    end
+  end
+
+  describe 'a bar code' do
+    it 'is valid as its digitable line is' do
+      expect(described_class.is_valid('00196758600001026560000001149718606852452211')).to be true
+      expect(described_class.is_valid('00197758600001026560000001149718606852452211')).to be false
+    end
+  end
+
+  describe 'a boleto de arrecadação' do
+    let(:line) { '84610000000-5 24610029110-2 00546033900-4 69589506108-0' }
+
+    it 'is valid as a digitable line or a bar code' do
+      expect(described_class.is_valid(line)).to be true
+      expect(described_class.is_valid('84610000000246100291100054603390069589506108')).to be true
+      expect(described_class.is_valid(line.sub('00-5', '00-6'))).to be false
+    end
+
+    it 'has the segment and the value' do
+      expect(described_class.get_info(line)).to include(
+        type: 'arrecadacao', segment: 4, amount: 2461, value: 24.61, hasEffectiveValue: true, dueDate: nil
+      )
+    end
+  end
+
+  describe 'the due date' do
+    let(:barcode) { ->(factor) { with_check_digit("0019#{factor}00001026560000001149718606852452211") } }
+
+    def with_check_digit(base)
+      ('1'..'9').map { |digit| base[0, 4] + digit + base[4..] }.find { |code| described_class.is_valid(code) }
+    end
+
+    def due_date(factor, reference)
+      described_class.get_info(barcode.call(factor), referenceDate: reference)[:dueDate]
+    end
+
+    it 'follows the cycle that restarted at 1000 on 2025-02-22' do
+      expect(due_date('9999', Date.new(2025, 2, 1))).to eq(Date.new(2025, 2, 21))
+      expect(due_date('1000', Date.new(2025, 2, 1))).to eq(Date.new(2025, 2, 22))
+      expect(due_date('1001', Date.new(2025, 2, 1))).to eq(Date.new(2025, 2, 23))
+      expect(due_date('1000', Date.new(2000, 7, 3))).to eq(Date.new(2000, 7, 3))
+    end
+
+    it 'is nil without a factor' do
+      expect(due_date('0000', Date.new(2025, 2, 1))).to be_nil
+    end
+  end
+
+  describe 'the reference date' do
+    let(:barcode) { '00196758600001026560000001149718606852452211' }
+
+    it 'may be a Time, and falls back to today when it is not a date' do
+      reference = Time.new(2018, 7, 1, 23, 59)
+      expect(described_class.get_info(barcode, referenceDate: reference)[:dueDate]).to eq(Date.new(2018, 7, 15))
+      today = described_class.get_info(barcode)
+      expect(described_class.get_info(barcode, referenceDate: 'hoje')).to eq(today)
+      expect(described_class.get_info(barcode, nil)).to eq(today)
+    end
+
+    it 'picks the closest cycle when none is in the FEBRABAN range' do
+      reference = Date.new(2018, 7, 15) + 3400
+      expect(described_class.get_info(barcode, referenceDate: reference)[:dueDate]).to eq(Date.new(2018, 7, 15))
+    end
+
+    it 'never resolves to a date before the first cycle' do
+      expect(described_class.get_info(barcode, referenceDate: Date.new(1990, 1, 1))[:dueDate]).to eq(Date.new(2018, 7, 15))
+    end
+  end
+
+  describe 'a malformed value' do
+    it 'is neither valid nor read' do
+      [nil, 123, '', '8' * 48, '8' * 44, 'abc'].each do |value|
+        expect(described_class.is_valid(value)).to be(false), value.inspect
+        expect(described_class.get_info(value)).to be_nil
+      end
+    end
+  end
+
+  describe 'a generated boleto de arrecadação' do
+    it 'is always valid, whatever the check digit rule' do
+      200.times { expect(described_class.is_valid(described_class.generate(type: 'arrecadacao'))).to be true }
     end
   end
 end

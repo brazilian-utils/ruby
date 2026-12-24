@@ -109,4 +109,21 @@ RSpec.describe BrazilianUtils::PixPayloadUtils do
       expect(described_class.generate(key: 'not-a-key', merchantName: 'a', merchantCity: 'b')).to be_nil
     end
   end
+
+  describe 'the optional fields of the merchant account' do
+    it 'has the description' do
+      payload = '00020126560014br.gov.bcb.pix0111123456789090219Pagamento do pedido5204000053039865802BR' \
+                '5913Fulano de Tal6008BRASILIA62070503***63041B76'
+      expect(described_class.get_info(payload)).to include(description: 'Pagamento do pedido')
+    end
+
+    it 'has the withdrawal facilitator, with a zero amount' do
+      payload = '00020126700014br.gov.bcb.pix0136123e4567-e12b-12d1-a456-4266554400000308123456785204000053039865' \
+                '40550.005802BR5913Fulano de Tal6008BRASILIA62070503***630419A4'
+      expect(described_class.get_info(payload)).to include(withdrawalFacilitator: '12345678', amount: 50.0)
+      payload = '00020126700014br.gov.bcb.pix0136123e4567-e12b-12d1-a456-4266554400000308123456785204000053039865' \
+                '4040.005802BR5913Fulano de Tal6008BRASILIA62070503***63043A07'
+      expect(described_class.is_valid(payload)).to be true
+    end
+  end
 end
