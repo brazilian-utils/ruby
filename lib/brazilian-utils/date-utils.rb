@@ -1,5 +1,6 @@
 require 'date'
 require 'json'
+require_relative 'number-utils'
 
 module BrazilianUtils
   # Brazilian months enumeration
@@ -25,65 +26,13 @@ module BrazilianUtils
   end
 
   module DateUtils
-    DATE_REGEX = /^\d{2}\/\d{2}\/\d{4}$/.freeze
-    ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/.freeze
+    DATE_REGEX = %r{\A(\d{2})/(\d{2})/(\d{4})\z}.freeze
+    ISO_DATE_REGEX = /\A(\d{4})-(\d{2})-(\d{2})\z/.freeze
 
     MIN_YEAR = 1900
     MAX_YEAR = 2099
 
-    # Brazilian national holidays (fixed dates)
-    NATIONAL_HOLIDAYS = {
-      [1, 1] => 'Ano Novo',
-      [4, 21] => 'Tiradentes',
-      [5, 1] => 'Dia do Trabalho',
-      [9, 7] => 'Independência do Brasil',
-      [10, 12] => 'Nossa Senhora Aparecida',
-      [11, 2] => 'Finados',
-      [11, 15] => 'Proclamação da República',
-      [12, 25] => 'Natal'
-    }.freeze
-
-    # Lei 14.759/2023 made November 20th (Dia Nacional de Zumbi e da
-    # Consciência Negra) a national holiday starting in 2024; before that it
-    # was only a holiday in the states/cities that already had their own law
-    # for it (some of which are still listed in STATE_HOLIDAYS below).
-    NATIONAL_CONSCIENCIA_NEGRA_MONTH_DAY = [11, 20].freeze
-    NATIONAL_CONSCIENCIA_NEGRA_EFFECTIVE_YEAR = 2024
-    NATIONAL_CONSCIENCIA_NEGRA_NAME = 'Dia Nacional de Zumbi e da Consciência Negra'
-
-    # State-specific holidays (fixed dates)
-    STATE_HOLIDAYS = {
-      'AC' => { [1, 23] => 'Dia do Evangélico', [6, 15] => 'Aniversário do Acre', [9, 5] => 'Dia da Amazônia', [11, 17] => 'Assinatura do Tratado de Petrópolis' },
-      'AL' => { [6, 24] => 'São João', [6, 29] => 'São Pedro', [9, 16] => 'Emancipação Política', [11, 20] => 'Morte de Zumbi dos Palmares' },
-      'AM' => { [9, 5] => 'Elevação do Amazonas à categoria de província' },
-      'AP' => { [3, 19] => 'Dia de São José', [9, 13] => 'Criação do Território Federal' },
-      'BA' => { [7, 2] => 'Independência da Bahia' },
-      'CE' => { [3, 19] => 'São José', [3, 25] => 'Data Magna do Ceará' },
-      'DF' => { [4, 21] => 'Fundação de Brasília', [11, 30] => 'Dia do Evangélico' },
-      'ES' => { [4, 21] => 'Nossa Senhora da Penha' },
-      'GO' => { [10, 24] => 'Pedra fundamental de Goiânia' },
-      'MA' => { [7, 28] => 'Adesão do Maranhão à independência do Brasil' },
-      'MG' => { [4, 21] => 'Data Magna de Minas Gerais' },
-      'MS' => { [10, 11] => 'Criação do estado' },
-      'MT' => { [11, 20] => 'Dia da Consciência Negra' },
-      'PA' => { [8, 15] => 'Adesão do Grão-Pará à independência do Brasil' },
-      'PB' => { [7, 26] => 'Homenagem à memória do ex-presidente João Pessoa', [8, 5] => 'Fundação do Estado em 1585' },
-      'PE' => { [3, 6] => 'Revolução Pernambucana de 1817', [6, 24] => 'São João' },
-      'PI' => { [10, 19] => 'Dia do Piauí' },
-      'PR' => { [12, 19] => 'Emancipação política do Paraná' },
-      'RJ' => { [4, 23] => 'Dia de São Jorge', [11, 20] => 'Dia da Consciência Negra' },
-      'RN' => { [6, 29] => 'Dia de São Pedro', [10, 3] => 'Mártires de Cunhaú e Uruaçu' },
-      'RO' => { [1, 4] => 'Criação do estado', [6, 18] => 'Dia do Evangélico' },
-      'RR' => { [10, 5] => 'Criação de Roraima' },
-      'RS' => { [9, 20] => 'Revolução Farroupilha' },
-      'SC' => { [8, 11] => 'Criação da capitania, separando-se de SP' },
-      'SE' => { [7, 8] => 'Autonomia política de Sergipe' },
-      'SP' => { [7, 9] => 'Revolução Constitucionalista de 1932' },
-      'TO' => { [10, 5] => 'Criação de Tocantins' }
-    }.freeze
-
-    # National and state holidays with the years each one was in force, for the
-    # `stateCode:` forms of this module.
+    # National and state holidays with the years each one was in force.
     HOLIDAYS_PATH = File.join(__dir__, 'data', 'holidays.json')
     private_constant :HOLIDAYS_PATH
 
@@ -95,64 +44,30 @@ module BrazilianUtils
       AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO
     ].freeze
 
-    # Checks if the given date is a national or state holiday in Brazil.
-    #
-    # Accepts either the legacy positional form `is_holiday(date, uf)` or a
-    # single options Hash (as the contract's `IsHolidayParams`), e.g.
-    # `is_holiday(date: Date.new(2024, 7, 9), state: 'SP')`.
+    # Checks if the given date is a Brazilian holiday: one of those {get_holidays}
+    # lists for the year of the date, the optional and moveable ones included.
     #
     # @param target_date [Date, DateTime, Time, Hash] The date to check, or
-    #   an options Hash with `:date` and an optional `:state`/`:uf`, or with
-    #   `:targetDate` and an optional `:stateCode`. The latter checks the
-    #   holidays of {get_holidays} with a `stateCode`: every one in force in
-    #   the year of the date, the optional and moveable ones included, and is
-    #   false for an unknown state.
+    #   a Hash with `:targetDate` (or `:date`) and an optional `:stateCode` (or
+    #   `:state`, or `:uf`).
     # @param uf [String, nil] The state abbreviation (UF) to check for state
-    #   holidays, when `target_date` is not itself a Hash. An unknown UF is
-    #   simply ignored (national holidays are still checked).
+    #   holidays, when `target_date` is not itself a Hash.
     #
     # @return [Boolean] true if the date is a holiday, false otherwise
-    #   (including when the date is missing or invalid).
-    #
-    # @note This implementation includes fixed national and state holidays,
-    #   plus the moveable Sexta-feira Santa (Good Friday).
+    #   (including when the date is missing or invalid, or the state is
+    #   unknown).
     #
     # @example
     #   is_holiday(Date.new(2024, 1, 1))          #=> true (New Year)
     #   is_holiday(Date.new(2024, 1, 2))          #=> false
     #   is_holiday(Date.new(2024, 7, 9), 'SP')    #=> true (SP state holiday)
-    #   is_holiday(date: Date.new(2024, 12, 25))  #=> true (Christmas)
+    #   is_holiday(targetDate: Date.new(2024, 12, 25)) #=> true (Christmas)
     def self.is_holiday(target_date = nil, uf = nil)
-      if target_date.is_a?(Hash)
-        opts = target_date
-        return listed_holiday?(opts) if %w[targetDate stateCode].any? { |key| opts.key?(key) || opts.key?(key.to_sym) }
+      params = target_date.is_a?(Hash) ? target_date : { targetDate: target_date, uf: uf }
+      date = coerce_date(option(params, :targetDate) || option(params, :date))
+      return false unless date
 
-        target_date = opts[:date] || opts['date']
-        uf = opts[:state] || opts[:uf] || opts['state'] || opts['uf']
-      end
-
-      return false unless target_date.is_a?(Date) || target_date.is_a?(DateTime) || target_date.is_a?(Time)
-
-      date = target_date.is_a?(Date) ? target_date : target_date.to_date
-      return false unless date.year.between?(MIN_YEAR, MAX_YEAR)
-
-      month_day = [date.month, date.day]
-
-      return true if NATIONAL_HOLIDAYS.key?(month_day)
-
-      if month_day == NATIONAL_CONSCIENCIA_NEGRA_MONTH_DAY && date.year >= NATIONAL_CONSCIENCIA_NEGRA_EFFECTIVE_YEAR
-        return true
-      end
-
-      return true if date == good_friday(date.year)
-
-      if uf
-        state_uf = uf.to_s.upcase
-        state_holidays = STATE_HOLIDAYS[state_uf]
-        return true if state_holidays && state_holidays.key?(month_day)
-      end
-
-      false
+      holidays_in_force(date.year, read_state_code(params)).any? { |holiday| holiday[:date] == date }
     end
 
     # Returns the date of Easter Sunday (Domingo de Páscoa) for a given
@@ -214,58 +129,28 @@ module BrazilianUtils
     # Returns the Brazilian holidays of a given year, sorted by date.
     #
     # Each holiday is a Hash with `:name`, `:date` (a `Date`) and `:type`
-    # (`:national`, `:state`, `:optional` or `:religious`).
-    #
-    # The Hash form adds the holidays of a state and follows the law of the
-    # year asked for: a holiday is only listed in the years it was in force
-    # (Consciência Negra from 2024 on, for instance), with the first round of the
-    # elections and Easter Sunday (`:religious`), and Good Friday is
-    # `:national`.
+    # (`:national`, `:state`, `:optional` or `:religious`). It is only listed in
+    # the years it was in force (Consciência Negra from 2024 on, for instance).
     #
     # @param year [Integer, Hash] A year between 1900 and 2099, or a Hash with
-    #   `:year` and an optional `:stateCode` (e.g. `'SP'`, in any case).
+    #   `:year` and an optional `:stateCode` (e.g. `'SP'`, in any case), which
+    #   adds the holidays of the state.
     # @return [Array<Hash>] The holidays, sorted by date; an empty array when
     #   the year is out of range or the state is unknown.
     #
     # @example
     #   get_holidays(2024).first
-    #   #=> { name: "Ano Novo", date: #<Date: 2024-01-01>, type: :national }
+    #   #=> { name: "Ano novo", date: #<Date: 2024-01-01>, type: :national }
     #   get_holidays(year: 2024, stateCode: 'SP').find { |h| h[:type] == :state }
     #   #=> { name: "Revolução Constitucionalista", date: #<Date: 2024-07-09>, type: :state }
     def self.get_holidays(year = nil)
-      return holidays_in_force(year) if year.is_a?(Hash)
-      return [] unless year.is_a?(Integer) && year.between?(MIN_YEAR, MAX_YEAR)
-
-      holidays = []
-
-      NATIONAL_HOLIDAYS.each do |(month, day), name|
-        holidays << { name: name, date: Date.new(year, month, day), type: :national }
-      end
-
-      if year >= NATIONAL_CONSCIENCIA_NEGRA_EFFECTIVE_YEAR
-        holidays << {
-          name: NATIONAL_CONSCIENCIA_NEGRA_NAME,
-          date: Date.new(year, *NATIONAL_CONSCIENCIA_NEGRA_MONTH_DAY),
-          type: :national
-        }
-      end
-
-      holidays << { name: 'Sexta-feira Santa', date: good_friday(year), type: :religious }
-      holidays << { name: 'Carnaval', date: carnaval_monday(year), type: :optional }
-      holidays << { name: 'Carnaval', date: carnaval_tuesday(year), type: :optional }
-      holidays << { name: 'Corpus Christi', date: corpus_christi(year), type: :optional }
-
-      holidays.sort_by { |h| h[:date] }
+      params = year.is_a?(Hash) ? year : { year: year }
+      holidays_in_force(whole_number(option(params, :year)), read_state_code(params))
     end
 
     # @private
     def self.coerce_date(value)
-      case value
-      when Date, DateTime, Time
-        value.is_a?(Date) ? value : value.to_date
-      else
-        nil
-      end
+      value.to_date if value.is_a?(Date) || value.is_a?(Time)
     end
 
     private_class_method :coerce_date
@@ -274,42 +159,23 @@ module BrazilianUtils
     # Saturday, a Sunday, nor a holiday from {get_holidays}.
     #
     # @param value [Date, DateTime, Time] The date to check.
-    # @param options [Hash] `:optional` (default true) also counts Carnaval
-    #   and Corpus Christi; `:state`/`:uf` also counts that state's holidays.
-    #   With `:stateCode`, `:includeOptional` (default true) or
-    #   `:includeSaturday` (default false, true makes Saturday a business
-    #   day), the holidays are the ones of the Hash form of {get_holidays}.
+    # @param options [Hash] `:includeOptional` (or `:optional`, default true)
+    #   also counts the optional holidays, such as Carnaval and Corpus Christi;
+    #   `:stateCode` (or `:state`, or `:uf`) also counts the holidays of the
+    #   state; `:includeSaturday` (default false) makes Saturday a business day.
     # @return [Boolean] false for an invalid date, one outside 1900..2099 or
-    #   an unknown `:stateCode`.
+    #   an unknown state.
     def self.is_business_day(value, options = {})
       date = coerce_date(value)
-      return false unless date
-      return false unless date.year.between?(MIN_YEAR, MAX_YEAR)
+      return false unless date && date.year.between?(MIN_YEAR, MAX_YEAR)
 
-      rules = business_day_rules(options)
-      return business_day_under_rules?(date, rules) if rules
-      return false if [0, 6].include?(date.wday) # Sunday = 0, Saturday = 6
+      state = read_state_code(options)
+      return false if state == false || date.sunday? || (date.saturday? && !option(options, :includeSaturday, false))
 
-      count_optional = options[:optional].nil? && options['optional'].nil? ? true : (options[:optional] || options['optional'])
-      state = options[:state] || options[:uf] || options['state'] || options['uf']
-
-      holidays = get_holidays(date.year)
-      holidays.concat(get_holidays(date.year - 1), get_holidays(date.year + 1)) if date.month == 1 || date.month == 12
-
-      holidays.each do |holiday|
-        next if holiday[:date] != date
-        next if holiday[:type] == :optional && !count_optional
-
-        return false
-      end
-
-      if state
-        state_uf = state.to_s.upcase
-        state_holidays = STATE_HOLIDAYS[state_uf]
-        return false if state_holidays && state_holidays.key?([date.month, date.day])
-      end
-
-      true
+      include_optional = option(options, :includeOptional, option(options, :optional, true))
+      @holiday_dates ||= {}
+      holidays = @holiday_dates[[date.year, state]] ||= holidays_in_force(date.year, state)
+      holidays.none? { |holiday| holiday[:date] === date && (include_optional || holiday[:type] != :optional) }
     end
 
     class << self
@@ -369,16 +235,16 @@ module BrazilianUtils
       add_business_days(date, -amount, options)
     end
 
-    # Counts the Brazilian business days between two dates: `earlier_date`
-    # (when it is itself a business day) and every business day strictly
-    # between the two; `later_date` is never counted.
+    # Counts the Brazilian business days between two dates, from `earlier_date`,
+    # which is counted when it is a business day, to `later_date`, which never
+    # is.
     #
     # @param later_date [Date, DateTime, Time]
     # @param earlier_date [Date, DateTime, Time]
     # @param options [Hash] Same as {is_business_day}.
     # @return [Integer, nil] Negative when `later_date` precedes
     #   `earlier_date`; 0 on the same calendar day; nil when either date is
-    #   invalid or outside 1900..2099, or the `:stateCode` is unknown.
+    #   invalid or outside 1900..2099, or the state is unknown.
     def self.difference_in_business_days(later_date, earlier_date, options = {})
       later = coerce_date(later_date)
       earlier = coerce_date(earlier_date)
@@ -386,19 +252,9 @@ module BrazilianUtils
       return nil unless later.year.between?(MIN_YEAR, MAX_YEAR) && earlier.year.between?(MIN_YEAR, MAX_YEAR)
       return nil if unknown_state?(options)
 
-      return 0 if later == earlier
-
-      if later > earlier
-        count = 0
-        d = earlier
-        while d < later
-          count += 1 if is_business_day(d, options)
-          d += 1
-        end
-        count
-      else
-        -difference_in_business_days(earlier, later, options)
-      end
+      days = (later - earlier).to_i
+      step = days <=> 0
+      step * days.abs.times.count { |index| is_business_day(earlier + (index * step), options) }
     end
 
     # Converts a given date to its textual representation in Brazilian
@@ -421,31 +277,17 @@ module BrazilianUtils
     #   convert_date_to_text("01/01/2024", style: 'month', weekday: true)
     #   #=> "segunda-feira, 1º de janeiro de 2024"
     def self.convert_date_to_text(date, options = {})
-      dt =
-        case date
-        when Date, DateTime, Time
-          date.is_a?(Date) ? date : date.to_date
-        when String
-          parse_text_date(date)
-        end
+      dt = coerce_date(date) || parse_text_date(date)
+      return '' unless dt && dt.year.positive?
 
-      return '' unless dt
+      weekday = "#{WEEKDAY_NAMES[dt.wday]}, " if option(options, :weekday) == true
+      month_name = Months.name(dt.month)
+      if option(options, :style).to_s == 'month'
+        return "#{weekday}#{dt.day == 1 ? '1º' : dt.day} de #{month_name} de #{dt.year}"
+      end
 
-      day = dt.day
-      month = dt.month
-      year = dt.year
-
-      options = {} unless options.is_a?(Hash)
-      month_style = (options[:style] || options['style']).to_s == 'month'
-      weekday = (options[:weekday] || options['weekday']) == true ? "#{WEEKDAY_NAMES[dt.wday]}, " : ''
-      month_name = Months.name(month)
-      return "#{weekday}#{day == 1 ? '1º' : day} de #{month_name} de #{year}" if month_style
-
-      # Convert day to text (special case for 1st)
-      day_str = day == 1 ? 'primeiro' : number_to_words(day)
-      year_str = number_to_words(year)
-
-      "#{weekday}#{day_str} de #{month_name} de #{year_str}"
+      day = dt.day == 1 ? 'primeiro' : NumberUtils.convert_to_words(dt.day)
+      "#{weekday}#{day} de #{month_name} de #{NumberUtils.convert_to_words(dt.year)}"
     end
 
     # Parses a `dd/mm/yyyy` or ISO `yyyy-mm-dd` date string.
@@ -456,103 +298,15 @@ module BrazilianUtils
     def self.parse_text_date(date)
       return nil unless date.is_a?(String)
 
-      if DATE_REGEX.match?(date)
-        begin
-          return Date.strptime(date, '%d/%m/%Y')
-        rescue ArgumentError
-          return nil
-        end
-      end
+      parts = DATE_REGEX.match(date)&.captures&.reverse || ISO_DATE_REGEX.match(date)&.captures
+      return nil unless parts
 
-      if ISO_DATE_REGEX.match?(date)
-        begin
-          return Date.strptime(date, '%Y-%m-%d')
-        rescue ArgumentError
-          return nil
-        end
-      end
-
-      nil
+      # In the Gregorian calendar for any year, as ISO 8601 has it
+      year, month, day = parts.map { |part| part.to_i(10) }
+      Date.new(year, month, day, Date::GREGORIAN) if Date.valid_date?(year, month, day, Date::GREGORIAN)
     end
 
     private_class_method :parse_text_date
-
-    # Converts a number to its textual representation in Brazilian Portuguese.
-    # This is a simplified version focused on dates (days 1-31, years).
-    #
-    # @param number [Integer] The number to convert
-    # @return [String] The textual representation
-    #
-    # @private
-    def self.number_to_words(number)
-      return 'zero' if number.zero?
-
-      ones = %w[zero um dois três quatro cinco seis sete oito nove]
-      tens = %w[dez onze doze treze quatorze quinze dezesseis dezessete dezoito dezenove]
-      tens_multiples = %w[_ _ vinte trinta quarenta cinquenta sessenta setenta oitenta noventa]
-      hundreds = %w[
-        _
-        cento
-        duzentos
-        trezentos
-        quatrocentos
-        quinhentos
-        seiscentos
-        setecentos
-        oitocentos
-        novecentos
-      ]
-
-      if number < 10
-        return ones[number]
-      elsif number < 20
-        return tens[number - 10]
-      elsif number < 100
-        tens_digit = number / 10
-        ones_digit = number % 10
-        if ones_digit.zero?
-          return tens_multiples[tens_digit]
-        else
-          return "#{tens_multiples[tens_digit]} e #{ones[ones_digit]}"
-        end
-      elsif number == 100
-        return 'cem'
-      elsif number < 1000
-        hundreds_digit = number / 100
-        remainder = number % 100
-        if remainder.zero?
-          return hundreds[hundreds_digit]
-        else
-          return "#{hundreds[hundreds_digit]} e #{number_to_words(remainder)}"
-        end
-      elsif number < 1_000_000
-        # For years like 2024
-        thousands = number / 1000
-        remainder = number % 1000
-
-        result = []
-
-        if thousands == 1
-          result << 'mil'
-        else
-          result << "#{number_to_words(thousands)} mil"
-        end
-
-        if remainder > 0
-          if remainder < 100
-            result << "e #{number_to_words(remainder)}"
-          else
-            result << number_to_words(remainder)
-          end
-        end
-
-        result.join(' ')
-      else
-        number.to_s
-      end
-    end
-
-    private_class_method :number_to_words
 
     # @private
     def self.holiday_table
@@ -569,14 +323,19 @@ module BrazilianUtils
       value.nil? ? default : value
     end
 
-    # Reads the `stateCode` option: nil when it was not given, false when it
+    # Reads the state of the options: nil when it was not given, false when it
     # is not a state.
     #
     # @private
     def self.read_state_code(options)
-      return nil unless options.is_a?(Hash) && (options.key?(:stateCode) || options.key?('stateCode'))
+      return nil unless options.is_a?(Hash)
 
       state = option(options, :stateCode)
+      unless options.key?(:stateCode) || options.key?('stateCode')
+        state = option(options, :state) || option(options, :uf)
+        return nil if state.nil?
+      end
+
       state = state.to_s.strip.upcase if state.is_a?(String) || state.is_a?(Symbol)
       VALID_UFS.include?(state) ? state : false
     end
@@ -598,9 +357,7 @@ module BrazilianUtils
     # The holidays of a year, with those of a state when it is given.
     #
     # @private
-    def self.holidays_in_force(params)
-      year = whole_number(option(params, :year))
-      state = read_state_code(params)
+    def self.holidays_in_force(year, state = nil)
       return [] if year.nil? || !year.between?(MIN_YEAR, MAX_YEAR) || state == false
 
       national = in_force(holiday_table['national'], year, :national) + moveable_holidays(year)
@@ -656,43 +413,7 @@ module BrazilianUtils
       first + (-first.wday % 7)
     end
 
-    # @private
-    def self.listed_holiday?(params)
-      date = coerce_date(option(params, :targetDate))
-      return false unless date
-
-      state = params.select { |key, _| key.to_s == 'stateCode' }
-      holidays_in_force(state.merge(year: date.year)).any? { |holiday| holiday[:date] == date }
-    end
-
-    # Reads the options that pick the holidays in force; nil when none was
-    # given.
-    #
-    # @private
-    def self.business_day_rules(options)
-      return nil unless options.is_a?(Hash)
-      return nil unless %w[stateCode includeOptional includeSaturday].any? { |key| options.key?(key) || options.key?(key.to_sym) }
-
-      {
-        state: read_state_code(options),
-        optional: option(options, :includeOptional, true),
-        saturday: option(options, :includeSaturday, false)
-      }
-    end
-
-    # @private
-    def self.business_day_under_rules?(date, rules)
-      return false if rules[:state] == false || date.sunday? || (date.saturday? && !rules[:saturday])
-
-      params = { year: date.year }
-      params[:stateCode] = rules[:state] if rules[:state]
-      @holiday_dates ||= {}
-      holidays = @holiday_dates[params] ||= holidays_in_force(params)
-      holidays.none? { |holiday| holiday[:date] === date && (rules[:optional] || holiday[:type] != :optional) }
-    end
-
-    private_class_method :holiday_table, :option, :read_state_code, :unknown_state?, :whole_number, :holidays_in_force,
-                         :moveable_holidays, :in_force, :resolve_date, :first_sunday, :listed_holiday?,
-                         :business_day_rules, :business_day_under_rules?
+    private_class_method :holiday_table, :option, :read_state_code, :unknown_state?, :whole_number,
+                         :holidays_in_force, :moveable_holidays, :in_force, :resolve_date, :first_sunday
   end
 end

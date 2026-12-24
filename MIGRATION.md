@@ -248,3 +248,64 @@ rules do not demand it. Pass the option to keep the 0.2.0 behavior.
 | --- | --- | --- |
 | `VINUtils.is_valid('9BWZZZ377VT004251')` | `false` | `true` |
 | `VINUtils.is_valid('1HGCM82633A004353')` | `false` | `true` |
+
+## Text, currency and dates
+
+### TextUtils.capitalize
+
+The default lists are the ones of the contract: more prepositions, the company
+designations with a slash or dots, the abbreviations of documents and the Roman
+numerals up to XXXIX, in any case. The UF at the end of an address is written in
+upper case. `WORD_OR_SEPARATOR_REGEX` was removed.
+
+| Call | 0.2.0 | Now |
+| --- | --- | --- |
+| `TextUtils.capitalize('padaria do zé ltda me')` | `"Padaria do Zé LTDA Me"` | `"Padaria do Zé LTDA ME"` |
+| `TextUtils.capitalize('rua xv de novembro')` | `"Rua Xv de Novembro"` | `"Rua XV de Novembro"` |
+| `TextUtils.capitalize('santana/rs')` | `"Santana/Rs"` | `"Santana/RS"` |
+| `TextUtils.capitalize("santo antônio d'oeste - mt")` | `"Santo Antônio D'Oeste - Mt"` | `"Santo Antônio d'Oeste - MT"` |
+| `TextUtils.capitalize('meu cpf e rg')` | `"Meu Cpf e Rg"` | `"Meu CPF e RG"` |
+
+### CurrencyUtils
+
+They always give a string, never `nil`: `''` for what is not a number. When
+formatting, a string with no digits and `nil` are 0. The sign comes before the `R$`, and the rounding is
+done in decimal, half up. The limit of the amount written out is
+999.999.999.999.999 reais.
+
+| Call | 0.2.0 | Now |
+| --- | --- | --- |
+| `CurrencyUtils.format_currency('invalid')` | `nil` | `"0,00"` |
+| `CurrencyUtils.format_currency(nil)` | `nil` | `"0,00"` |
+| `CurrencyUtils.format_currency(-1234.56, symbol: true)` | `"R$ -1.234,56"` | `"-R$ 1.234,56"` |
+| `CurrencyUtils.format_currency(Float::NAN)` | `nil` | `""` |
+| `CurrencyUtils.format_currency(1.005)` | `"1,00"` | `"1,01"` |
+| `CurrencyUtils.convert_real_to_text(nil)` | `nil` | `""` |
+| `CurrencyUtils.convert_real_to_text(1_000_000_000_000_000)` | `"um quadrilhão de reais"` | `""` |
+
+### DateUtils: holidays and business days
+
+There is one table of holidays, with the years each one was in force. It is also the
+one of `get_holidays(2024)`, `is_holiday(date, uf)` and of the options `:state` and
+`:uf`. `is_holiday` counts the optional and moveable holidays, and an unknown state
+gives `false`. The constants `NATIONAL_HOLIDAYS`, `STATE_HOLIDAYS` and
+`NATIONAL_CONSCIENCIA_NEGRA_*` were removed: use `get_holidays`. A negative
+`difference_in_business_days` counts the date it starts from.
+
+| Call | 0.2.0 | Now |
+| --- | --- | --- |
+| `DateUtils.get_holidays(2024).length` | `13` | `15` |
+| `DateUtils.get_holidays(2024).first[:name]` | `"Ano Novo"` | `"Ano novo"` |
+| `DateUtils.is_holiday(Date.new(2024, 2, 13))` | `false` | `true` |
+| `DateUtils.is_holiday(Date.new(2024, 1, 1), 'XX')` | `true` | `false` |
+| `DateUtils.is_holiday(Date.new(1950, 10, 12))` | `true` | `false` |
+| `DateUtils.difference_in_business_days(Date.new(2024, 1, 1), Date.new(2024, 1, 8))` | `-4` | `-5` |
+
+### DateUtils: dates written out
+
+The year is written as any other number.
+
+| Call | 0.2.0 | Now |
+| --- | --- | --- |
+| `DateUtils.convert_date_to_text('01/01/1800')` | `"primeiro de janeiro de mil oitocentos"` | `"primeiro de janeiro de mil e oitocentos"` |
+| `DateUtils.convert_date_to_text('29/02/1500')` | `"vinte e nove de fevereiro de mil quinhentos"` | `""` |

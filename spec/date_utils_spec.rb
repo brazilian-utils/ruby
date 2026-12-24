@@ -105,9 +105,9 @@ RSpec.describe BrazilianUtils::DateUtils do
         expect(described_class.is_holiday(nil)).to be false
       end
 
-      it 'ignores an unknown UF and still checks national holidays' do
+      it 'returns false for an unknown UF, even on a national holiday' do
         date = Date.new(2024, 1, 1)
-        expect(described_class.is_holiday(date, 'XX')).to be true
+        expect(described_class.is_holiday(date, 'XX')).to be false
       end
 
       it 'ignores an unknown UF and returns false on a non-holiday' do
@@ -413,15 +413,24 @@ RSpec.describe BrazilianUtils::DateUtils do
       # Friday" example above, Easter - 2 = March 29th).
       easter = Date.new(2024, 3, 31)
       holidays = described_class.get_holidays(2024)
-      optional = holidays.select { |h| h[:type] == :optional && h[:name] == 'Carnaval' }
+      optional = holidays.select { |h| h[:type] == :optional && h[:name].start_with?('Carnaval') }
 
       expect(optional.map { |h| h[:date] }).to contain_exactly(easter - 48, easter - 47)
       expect(easter - 48).to eq(Date.new(2024, 2, 12))
       expect(easter - 47).to eq(Date.new(2024, 2, 13))
     end
 
-    it 'has 13 holidays for a year from 2024 onward (12 + Carnaval Monday)' do
-      expect(described_class.get_holidays(2024).length).to eq(13)
+    it 'is the same list as the one of the Hash form' do
+      [1900, 1980, 2023, 2024, 2025, 2099].each do |year|
+        expect(described_class.get_holidays(year)).to eq(described_class.get_holidays(year: year))
+      end
+    end
+
+    it 'follows the law of the year' do
+      names = described_class.get_holidays(2024).map { |h| h[:name] }
+      expect(names).to include('Ano novo', 'Páscoa', 'Eleições (primeiro turno)')
+      expect(names.length).to eq(15)
+      expect(described_class.get_holidays(1950).map { |h| h[:date] }).not_to include(Date.new(1950, 10, 12))
     end
 
     it 'returns an empty array for an out-of-range year' do
@@ -733,6 +742,44 @@ RSpec.describe BrazilianUtils::DateUtils do
       it "difference_in_business_days(#{later}, #{earlier}, #{options.inspect}) is #{expected.inspect}" do
         expect(described_class.difference_in_business_days(day(later), day(earlier), options || {})).to eq(expected)
       end
+    end
+  end
+
+  describe 'the state by any of its names' do
+    it 'gives the same holidays' do
+      date = Date.new(2024, 7, 9)
+      %i[stateCode state uf].each do |name|
+        expect(described_class.is_holiday(targetDate: date, name => 'sp')).to be true
+        expect(described_class.is_business_day(date, name => 'SP')).to be false
+        expect(described_class.is_business_day(date, name => 'XX')).to be false
+        expect(described_class.add_business_days(date, 1, name => 'XX')).to be_nil
+      end
+      expect(described_class.is_holiday(date: date, state: nil)).to be false
+    end
+  end
+
+  describe 'a negative difference in business days' do
+    it 'counts from the earlier date argument to the later one, not included' do
+      expect(described_class.difference_in_business_days(Date.new(2024, 1, 1), Date.new(2024, 1, 8))).to eq(-5)
+      expect(described_class.difference_in_business_days(Date.new(2024, 1, 1), Date.new(2024, 1, 8), includeSaturday: true)).to eq(-6)
+    end
+
+    it 'ignores the time of a DateTime' do
+      later = DateTime.new(2024, 1, 3, 1, 0, 0)
+      earlier = DateTime.new(2024, 1, 2, 23, 0, 0)
+      expect(described_class.difference_in_business_days(later, earlier)).to eq(1)
+    end
+  end
+
+  describe 'dates written out' do
+    it 'reads the year as a number' do
+      expect(described_class.convert_date_to_text('01/01/1800')).to eq('primeiro de janeiro de mil e oitocentos')
+      expect(described_class.convert_date_to_text('0000-01-01')).to eq('')
+    end
+
+    it 'follows the Gregorian calendar in any year' do
+      expect(described_class.convert_date_to_text('1500-02-29')).to eq('')
+      expect(described_class.convert_date_to_text('1500-04-22', weekday: true, style: 'month')).to eq('domingo, 22 de abril de 1500')
     end
   end
 end
