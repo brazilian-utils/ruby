@@ -35,12 +35,10 @@ module BrazilianUtils
       dv = 0 if dv == 11
 
       if dv == 10
-        pis2 = (pis.to_i + 1).to_s.rjust(11, '0')
-        sum2 = weighted_sum(pis2, weights)
-        resto2 = sum2 % 11
-        dv2 = 11 - resto2
-        dv2 = 0 if dv2 >= 10
-        digits == "#{pis2}001#{dv2}"
+        # The sequential becomes "001" (weights 8, 7 and 6), which leaves the
+        # base as it is and adds 2 to the sum modulo 11 (DATASUS routine).
+        dv2 = 11 - ((sum + 2) % 11)
+        digits == "#{pis}001#{dv2}"
       else
         digits == "#{pis}000#{dv}"
       end

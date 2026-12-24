@@ -98,6 +98,10 @@ module BrazilianUtils
     def self.format(value, options = {})
       digits = value.to_s.gsub(/\D/, '')
       digits = digits.rjust(11, '0') if options[:pad] || options['pad']
+      if options[:obfuscate] || options['obfuscate']
+        digits = digits[0, 11]
+        digits = digits.each_char.with_index.map { |digit, i| i.between?(3, 8) ? digit : '*' }.join
+      end
       return digits if digits.length <= 9
 
       "#{digits[0, 9]}-#{digits[9..-1]}"
