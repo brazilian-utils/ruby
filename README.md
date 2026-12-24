@@ -122,6 +122,7 @@ BrazilianUtils::CNPJUtils.generate(version: 2)  # => "12ABC345000188" (alfanumé
 
 # Inscrição Estadual (IE)
 require 'brazilian-utils/ie-utils'
+BrazilianUtils::IEUtils.is_valid(value: '110042490114', stateCode: 'SP')  # => true
 BrazilianUtils::IEUtils.is_valid('110042490114', 'SP')  # => true
 BrazilianUtils::IEUtils.is_valid('12345678', 'RJ')  # => true
 
@@ -466,6 +467,7 @@ BrazilianUtils::CNPJUtils.generate(version: 2)  # => "12ABC345000188" (alphanume
 
 # State Registration (IE)
 require 'brazilian-utils/ie-utils'
+BrazilianUtils::IEUtils.is_valid(value: '110042490114', stateCode: 'SP')  # => true
 BrazilianUtils::IEUtils.is_valid('110042490114', 'SP')  # => true
 BrazilianUtils::IEUtils.is_valid('12345678', 'RJ')  # => true
 

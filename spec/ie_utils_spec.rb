@@ -52,4 +52,24 @@ RSpec.describe BrazilianUtils::IEUtils do
       expect(described_class.valid?('12345678', 'RJ')).to be true
     end
   end
+
+  describe 'the Hash form' do
+    it 'checks the digits of the state' do
+      expect(described_class.is_valid(value: '110.042.490.114', stateCode: 'SP')).to be true
+      expect(described_class.is_valid(value: '110.042.490.115', stateCode: 'SP')).to be false
+      expect(described_class.is_valid('value' => '0108368143106', 'stateCode' => 'AC')).to be true
+      expect(described_class.is_valid('value' => '0187634580933', 'stateCode' => 'AC')).to be false
+    end
+
+    it 'is false without a state' do
+      expect(described_class.is_valid(value: '110.042.490.114')).to be false
+      expect(described_class.is_valid(value: '110.042.490.114', stateCode: 'XX')).to be false
+    end
+  end
+
+  describe 'the positional form' do
+    it 'still only checks the length' do
+      expect(described_class.is_valid('110.042.490.115', 'SP')).to be true
+    end
+  end
 end
