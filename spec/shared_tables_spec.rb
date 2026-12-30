@@ -25,6 +25,8 @@ RSpec.describe 'the tables of the gem' do
     'CPFUtils.get_info' => -> { BrazilianUtils::CPFUtils.get_info('123.456.789-09') },
     'CSOSNUtils.list' => -> { BrazilianUtils::CSOSNUtils.list },
     'CSTIBSCBSUtils.get' => -> { BrazilianUtils::CSTIBSCBSUtils.get('000') },
+    'DateUtils.get_holidays of a year' => -> { BrazilianUtils::DateUtils.get_holidays(2024) },
+    'DateUtils.get_holidays of a state' => -> { BrazilianUtils::DateUtils.get_holidays(year: 2024, stateCode: 'SP') },
     'ISBNUtils.get_info' => -> { BrazilianUtils::ISBNUtils.get_info('9788535902778') },
     'LegalNatureUtils.get' => -> { BrazilianUtils::LegalNatureUtils.get('3042') },
     'LegalNatureUtils.list' => -> { BrazilianUtils::LegalNatureUtils.list(include_retired: true) },
