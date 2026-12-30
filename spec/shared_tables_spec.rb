@@ -19,6 +19,7 @@ RSpec.describe 'the tables of the gem' do
     'CertidaoUtils.get_info' => -> { BrazilianUtils::CertidaoUtils.get_info('10453901552013100012021000012321') },
     'CESTUtils.get' => -> { BrazilianUtils::CESTUtils.get('0100100') },
     'CFOPUtils.get' => -> { BrazilianUtils::CFOPUtils.get('5102') },
+    'CID10Utils.get' => -> { BrazilianUtils::CID10Utils.get('F32') },
     'ClassTribUtils.get' => -> { BrazilianUtils::ClassTribUtils.get('200001') },
     'CNAEUtils.get' => -> { BrazilianUtils::CNAEUtils.get('6201501') },
     'CSOSNUtils.list' => -> { BrazilianUtils::CSOSNUtils.list },
