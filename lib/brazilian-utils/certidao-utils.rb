@@ -160,7 +160,7 @@ module BrazilianUtils
         acervo: raw[:acervo],
         service: raw[:service],
         year: raw[:year].to_i,
-        type: BOOK_TYPES[raw[:type]],
+        type: BOOK_TYPES[raw[:type]].dup,
         book: raw[:book],
         page: raw[:page],
         term: raw[:term],
