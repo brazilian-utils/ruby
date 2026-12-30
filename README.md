@@ -184,6 +184,7 @@ require 'brazilian-utils/date-utils'
 BrazilianUtils::DateUtils.is_holiday(Date.new(2024, 1, 1))  # => true
 BrazilianUtils::DateUtils.is_business_day(Date.new(2024, 3, 4))  # => true
 BrazilianUtils::DateUtils.add_business_days(Date.new(2024, 3, 1), 1)  # => #<Date: 2024-03-04>
+BrazilianUtils::DateUtils.is_business_day(Date.new(2024, 7, 9), stateCode: 'SP')  # => false
 
 # CAEPF
 require 'brazilian-utils/caepf-utils'
@@ -547,6 +548,7 @@ require 'brazilian-utils/date-utils'
 BrazilianUtils::DateUtils.is_holiday(Date.new(2024, 1, 1))  # => true
 BrazilianUtils::DateUtils.is_business_day(Date.new(2024, 3, 4))  # => true
 BrazilianUtils::DateUtils.add_business_days(Date.new(2024, 3, 1), 1)  # => #<Date: 2024-03-04>
+BrazilianUtils::DateUtils.is_business_day(Date.new(2024, 7, 9), stateCode: 'SP')  # => false
 
 # CAEPF
 require 'brazilian-utils/caepf-utils'
