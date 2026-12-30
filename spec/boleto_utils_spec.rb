@@ -202,7 +202,7 @@ RSpec.describe BrazilianUtils::BoletoUtils do
 
     it 'has the segment and the value' do
       expect(described_class.get_info(line)).to include(
-        type: 'arrecadacao', segment: 4, amount: 2461, value: 24.61, hasEffectiveValue: true, dueDate: nil
+        type: 'arrecadacao', segment: 4, amount: 2461, value: 24.61, hasEffectiveValue: true, expirationDate: nil
       )
     end
   end
@@ -215,7 +215,7 @@ RSpec.describe BrazilianUtils::BoletoUtils do
     end
 
     def due_date(factor, reference)
-      described_class.get_info(barcode.call(factor), referenceDate: reference)[:dueDate]
+      described_class.get_info(barcode.call(factor), referenceDate: reference)[:expirationDate]
     end
 
     it 'follows the cycle that restarted at 1000 on 2025-02-22' do
@@ -235,7 +235,7 @@ RSpec.describe BrazilianUtils::BoletoUtils do
 
     it 'may be a Time, and falls back to today when it is not a date' do
       reference = Time.new(2018, 7, 1, 23, 59)
-      expect(described_class.get_info(barcode, referenceDate: reference)[:dueDate]).to eq(Date.new(2018, 7, 15))
+      expect(described_class.get_info(barcode, referenceDate: reference)[:expirationDate]).to eq(Date.new(2018, 7, 15))
       today = described_class.get_info(barcode)
       expect(described_class.get_info(barcode, referenceDate: 'hoje')).to eq(today)
       expect(described_class.get_info(barcode, nil)).to eq(today)
@@ -243,11 +243,16 @@ RSpec.describe BrazilianUtils::BoletoUtils do
 
     it 'picks the closest cycle when none is in the FEBRABAN range' do
       reference = Date.new(2018, 7, 15) + 3400
-      expect(described_class.get_info(barcode, referenceDate: reference)[:dueDate]).to eq(Date.new(2018, 7, 15))
+      expect(described_class.get_info(barcode, referenceDate: reference)[:expirationDate]).to eq(Date.new(2018, 7, 15))
+    end
+
+    it 'has the fields of the contract, and no other' do
+      info = described_class.get_info(barcode, referenceDate: Date.new(2018, 7, 1))
+      expect(info).to eq(bankCode: '001', amount: 102_656, expirationDate: Date.new(2018, 7, 15))
     end
 
     it 'never resolves to a date before the first cycle' do
-      expect(described_class.get_info(barcode, referenceDate: Date.new(1990, 1, 1))[:dueDate]).to eq(Date.new(2018, 7, 15))
+      expect(described_class.get_info(barcode, referenceDate: Date.new(1990, 1, 1))[:expirationDate]).to eq(Date.new(2018, 7, 15))
     end
   end
 

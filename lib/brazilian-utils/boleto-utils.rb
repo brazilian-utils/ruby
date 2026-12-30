@@ -135,10 +135,8 @@ module BrazilianUtils
       #   reads it.
       # @param options [Hash] `:referenceDate` resolves the cycle of the fator
       #   de vencimento as of that date (default: today).
-      # @return [Hash, nil] `{ bankCode:, amount:, dueDate:, expirationDate: }`,
-      #   with the amount in cents and nil dates when the boleto has no due
-      #   date; `expirationDate` is `dueDate` under the name the other
-      #   Brazilian Utils libraries use. A boleto with the bank code 988 also
+      # @return [Hash, nil] `{ bankCode:, amount:, expirationDate: }`, with the
+      #   amount in cents and a nil date when the boleto has no due date. A boleto with the bank code 988 also
       #   has `ispb:` and no amount. A boleto de arrecadação also has `type:`
       #   (`"arrecadacao"`), `segment:`, `value:` (the amount in reais) and
       #   `hasEffectiveValue:`, and an empty `bankCode`. nil if the boleto is
@@ -155,7 +153,7 @@ module BrazilianUtils
         reference_date = reference_date.respond_to?(:to_date) ? reference_date.to_date : Date.today
         due_date = resolve_due_date(barcode[5, 4].to_i, reference_date)
 
-        info = { bankCode: barcode[0, 3], amount: barcode[9, 10].to_i, dueDate: due_date, expirationDate: due_date }
+        info = { bankCode: barcode[0, 3], amount: barcode[9, 10].to_i, expirationDate: due_date }
         info.merge!(amount: 0, ispb: barcode[11, 8]) if barcode.start_with?(ISPB_PREFIX)
         info
       end
@@ -229,7 +227,6 @@ module BrazilianUtils
         {
           bankCode: '',
           amount: amount,
-          dueDate: nil,
           expirationDate: nil,
           type: 'arrecadacao',
           segment: segment,

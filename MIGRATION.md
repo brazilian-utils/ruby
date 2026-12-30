@@ -339,12 +339,14 @@ only a digit of Banco do Brasil and `P` of Bradesco.
 The currency must be the real (9), except in a boleto of a bank known only by its
 ISPB, and the line cannot have letters. An incomplete line is formatted as far as
 it goes, and `pad:` always completes the 47 digits of a boleto de cobrança. The helper
-`apply_mask` was removed: use `format`.
+`apply_mask` was removed: use `format`. The due date of `get_info` is only in
+`expirationDate`: the key `dueDate` is gone.
 
 | Call | 0.2.0 | Now |
 | --- | --- | --- |
 | `BoletoUtils.is_valid('60757135008571297205909229083648919190488862573')` | `true` | `false` |
 | `BoletoUtils.is_valid('Boleto 00190000090114971860168524522114675860000102656')` | `true` | `false` |
+| `BoletoUtils.get_info('00190000090114971860168524522114675860000102656')` | `{:bankCode=>"001", :amount=>102656, :dueDate=>…}` | `{:bankCode=>"001", :amount=>102656, :expirationDate=>…}` |
 | `BoletoUtils.format('846', pad: true)` | `"00000.00000 00000.000000 00000.000000 0 00000000000084"` | `"00000.00000 00000.000000 00000.000000 0 00000000000846"` |
 
 ### IBANUtils.parse
