@@ -10,7 +10,7 @@ module BrazilianUtils
     BOOK_TYPES = {
       '1' => 'birth',
       '2' => 'marriage',
-      '3' => 'religiousMarriage',
+      '3' => 'religious-marriage',
       '4' => 'death',
       '5' => 'stillbirth',
       '6' => 'banns',
@@ -92,7 +92,8 @@ module BrazilianUtils
     #   `-` or `/` between its groups. Any other character makes it invalid.
     # @param options [Hash] `:accept` an optional Array narrowing which
     #   book-type codes (as the raw digit string, e.g. `"1"`) or names
-    #   (e.g. `"birth"`) are accepted; defaults to accepting all of 1-9.
+    #   (e.g. `"birth"`) are accepted; defaults to accepting all of 1-9,
+    #   and so does anything that is not an Array.
     # @return [Boolean]
     def self.is_valid(value, options = {})
       digits = clean_for_validation(value)
@@ -103,9 +104,9 @@ module BrazilianUtils
       return false unless BOOK_TYPES.key?(raw[:type])
 
       accept = Internal.option(options, :accept)
-      if accept
-        # The name the other Brazilian Utils libraries use is read as well
-        accepted = Array(accept).map { |type| type.to_s == 'religious-marriage' ? 'religiousMarriage' : type.to_s }
+      if accept.is_a?(Array)
+        # The name of version 0.2.0 is read as well
+        accepted = accept.map { |type| type.to_s == 'religiousMarriage' ? 'religious-marriage' : type.to_s }
         return false unless accepted.include?(raw[:type]) || accepted.include?(BOOK_TYPES[raw[:type]])
       end
 

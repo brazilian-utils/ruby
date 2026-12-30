@@ -87,6 +87,15 @@ RSpec.describe BrazilianUtils::CertidaoUtils do
       expect(described_class.is_valid('10453901552013100012021000012321', accept: ['religious-marriage'])).to be false
     end
 
+    it 'ignores an accept that is not an Array' do
+      expect(described_class.is_valid('10453901552013100012021000012321', accept: 'death')).to be true
+      expect(described_class.is_valid('10453901552013100012021000012321', accept: [])).to be false
+    end
+
+    it 'names the religious marriage as the contract does' do
+      expect(described_class.get_info('10453901552013300012021000012310')[:type]).to eq('religious-marriage')
+    end
+
     it 'rejects wrong check digits' do
       expect(described_class.is_valid('10453901552013100012021000012399')).to be false
     end

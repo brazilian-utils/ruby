@@ -90,7 +90,8 @@ character was ignored too.
 ### CNSUtils, CAEPFUtils, CEIUtils, CNOUtils, CertidaoUtils and CreditCardUtils
 
 Separators are accepted between the groups, not anywhere. A certidão is always a
-string, because its 32 digits do not fit a number in every language.
+string, because its 32 digits do not fit a number in every language. The religious marriage is
+`religious-marriage`, and `accept:` is an Array of types: anything else is ignored.
 
 | Call | 0.2.0 | Now |
 | --- | --- | --- |
@@ -100,4 +101,6 @@ string, because its 32 digits do not fit a number in every language.
 | `CNOUtils.is_valid('1-1084016806-2')` | `true` | `false` |
 | `CertidaoUtils.is_valid(10453901552013100012021000012321)` | `true` | `false` |
 | `CertidaoUtils.is_valid('1-0453901552013100012021000012321')` | `true` | `false` |
+| `CertidaoUtils.get_info('10453901552013300012021000012310')[:type]` | `"religiousMarriage"` | `"religious-marriage"` |
+| `CertidaoUtils.is_valid('10453901552013100012021000012321', accept: 'death')` | `false` | `true` |
 | `CreditCardUtils.is_valid('4111111111111111-')` | `true` | `false` |
