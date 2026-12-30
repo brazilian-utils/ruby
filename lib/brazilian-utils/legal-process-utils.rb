@@ -234,7 +234,7 @@ module BrazilianUtils
         sequentialNumber: sequential,
         checkDigits: check_digits,
         year: year.to_i,
-        segment: SEGMENTS[segment],
+        segment: SEGMENTS[segment].dup,
         segmentCode: segment,
         tribunalCode: tribunal,
         originUnit: origin
