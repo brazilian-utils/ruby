@@ -29,6 +29,8 @@ Utilitários para trabalhar com formatos de dados brasileiros:
 - **Bancos** - Consulta de instituições financeiras (código COMPE/ISPB)
 - **Conta Bancária** - Validação estrutural de agência e conta
 - **IBAN** - Validação, formatação e extração de dados do IBAN brasileiro
+- **GTIN** - Validação e leitura de código de barras (GTIN-8/12/13/14)
+- **ISBN** - Validação, formatação e leitura de ISBN-13
 - **Cartão de Crédito/Débito** - Validação via algoritmo de Luhn
 - **Chave Pix** - Identificação e validação de chaves Pix (CPF/CNPJ/email/telefone/EVP)
 - **Payload Pix** - Validação, leitura e geração de BR Code (Pix Copia e Cola)
@@ -150,6 +152,12 @@ require 'brazilian-utils/iban-utils'
 BrazilianUtils::IBANUtils.is_valid('BR1500000000000010932840814P2')  # => true
 BrazilianUtils::IBANUtils.format('BR1500000000000010932840814P2')
 # => "BR15 0000 0000 0000 1093 2840 814P 2"
+
+# GTIN, ISBN
+require 'brazilian-utils/gtin-utils'
+BrazilianUtils::GTINUtils.is_valid('7891000315507')  # => true
+require 'brazilian-utils/isbn-utils'
+BrazilianUtils::ISBNUtils.format('9788535902778')  # => "978-85-359-0277-8"
 
 # Cartão de Crédito/Débito
 require 'brazilian-utils/credit-card-utils'
@@ -347,6 +355,8 @@ Para exemplos completos de cada utilitário, consulte a pasta [`examples/`](exam
 - [`VINUtils`](lib/brazilian-utils/vin-utils.rb) - Chassi (VIN)
 - [`PassportUtils`](lib/brazilian-utils/passport-utils.rb) - Passaporte
 - [`IBANUtils`](lib/brazilian-utils/iban-utils.rb) - IBAN brasileiro
+- [`GTINUtils`](lib/brazilian-utils/gtin-utils.rb) - GTIN
+- [`ISBNUtils`](lib/brazilian-utils/isbn-utils.rb) - ISBN-13
 - [`NfeKeyUtils`](lib/brazilian-utils/nfe-key-utils.rb) - Chave de acesso NF-e/DF-e
 - [`PixKeyUtils`](lib/brazilian-utils/pix-key-utils.rb) - Chave Pix
 - [`PixPayloadUtils`](lib/brazilian-utils/pix-payload-utils.rb) - Payload Pix (BR Code)
@@ -376,6 +386,8 @@ Utilities for working with Brazilian data formats:
 - **Banks** - Financial institution lookup (COMPE/ISPB code)
 - **Bank Account** - Structural agency and account validation
 - **IBAN** - Validation, formatting, and field extraction for the Brazilian IBAN
+- **GTIN** - Bar code number validation and parsing (GTIN-8/12/13/14)
+- **ISBN** - ISBN-13 validation, formatting, and parsing
 - **Credit/Debit Card** - Luhn algorithm validation
 - **Pix Key** - Identification and validation of Pix keys (CPF/CNPJ/email/phone/EVP)
 - **Pix Payload** - Validation, parsing, and generation of BR Code (Pix Copy and Paste)
@@ -497,6 +509,12 @@ require 'brazilian-utils/iban-utils'
 BrazilianUtils::IBANUtils.is_valid('BR1500000000000010932840814P2')  # => true
 BrazilianUtils::IBANUtils.format('BR1500000000000010932840814P2')
 # => "BR15 0000 0000 0000 1093 2840 814P 2"
+
+# GTIN, ISBN
+require 'brazilian-utils/gtin-utils'
+BrazilianUtils::GTINUtils.is_valid('7891000315507')  # => true
+require 'brazilian-utils/isbn-utils'
+BrazilianUtils::ISBNUtils.format('9788535902778')  # => "978-85-359-0277-8"
 
 # Credit/Debit Card
 require 'brazilian-utils/credit-card-utils'
@@ -694,6 +712,8 @@ For detailed examples of each utility, check the [`examples/`](examples/) folder
 - [`VINUtils`](lib/brazilian-utils/vin-utils.rb) - Chassis (VIN)
 - [`PassportUtils`](lib/brazilian-utils/passport-utils.rb) - Passport
 - [`IBANUtils`](lib/brazilian-utils/iban-utils.rb) - Brazilian IBAN
+- [`GTINUtils`](lib/brazilian-utils/gtin-utils.rb) - GTIN
+- [`ISBNUtils`](lib/brazilian-utils/isbn-utils.rb) - ISBN-13
 - [`NfeKeyUtils`](lib/brazilian-utils/nfe-key-utils.rb) - NF-e/DF-e access key
 - [`PixKeyUtils`](lib/brazilian-utils/pix-key-utils.rb) - Pix key
 - [`PixPayloadUtils`](lib/brazilian-utils/pix-payload-utils.rb) - Pix payload (BR Code)
@@ -743,6 +763,7 @@ The files out of this table are updated by hand.
 | `data:cest` | `cest.json` | [Convênio ICMS 142/18, CONFAZ](https://www.confaz.fazenda.gov.br/legislacao/convenios/2018/CV142_18) |
 | `data:cid10` | `cid10.json` | [CID-10 V2008, DATASUS](http://www2.datasus.gov.br/cid10/V2008/downloads/CID10CSV.zip) |
 | `data:ibs_cbs` | `cst_ibs_cbs.json`, `class_trib.json` | [Tabela de cClassTrib, Portal da NF-e](https://www.nfe.fazenda.gov.br/portal/listaConteudo.aspx?tipoConteudo=/NJarYc9nus=) |
+| `data:isbn_ranges` | `isbn_ranges.json` | [RangeMessage, International ISBN Agency](https://www.isbn-international.org/export_rangemessage.xml) |
 | `data:legal_nature` | `legal_nature.json` | [Tabela de Natureza Jurídica 2021, CONCLA/IBGE](https://concla.ibge.gov.br/estrutura/natjur-estrutura/natureza-juridica-2021); the retired codes are kept by hand |
 | `data:municipality_area_codes` | `municipality_area_codes.json` | [Plano Geral de Códigos Nacionais, Anatel](https://www.anatel.gov.br/dadosabertos/paineis_de_dados/areastarifarias/pgcn.zip) |
 | `data:nbs` | `nbs.json` | [NBS 2.0, MDIC](https://www.gov.br/mdic/pt-br/images/REPOSITORIO/scs/decos/NBS/NBSa_2-0.csv) |
