@@ -2,7 +2,7 @@ require 'json'
 
 module BrazilianUtils
   # Utilities for the cClassTrib table (Código de Classificação Tributária of
-  # the IBS and the CBS) in force, from the workbook published on 2026-06-23.
+  # the IBS and the CBS) in force, from the workbook published on 2026-12-23.
   module ClassTribUtils
     DATA_FILE = File.join(File.dirname(__FILE__), 'data', 'class_trib.json')
 

@@ -16,6 +16,11 @@ RSpec.describe BrazilianUtils::MunicipalityUtils do
       )
     end
 
+    it 'has the name the IBGE gives the municipality today' do
+      expect(described_class.get_by_code('2104552')[:name]).to eq('Ribeirãozinho do Maranhão')
+      expect(described_class.get_code_by_name(municipalityName: 'Ribeirãozinho do Maranhão', stateCode: 'MA')).to eq('2104552')
+    end
+
     it 'accepts a masked code' do
       expect(described_class.get_by_code('355-030-8')).to eq(described_class.get_by_code('3550308'))
     end
@@ -63,6 +68,13 @@ RSpec.describe BrazilianUtils::MunicipalityUtils do
   describe '.get_code_by_name' do
     it 'ignores case and accents' do
       expect(described_class.get_code_by_name(municipalityName: 'sao paulo', stateCode: 'SP')).to eq('3550308')
+    end
+
+    it 'takes any character written as an apostrophe' do
+      ["'", '’', '‘', '´', '`'].each do |apostrophe|
+        name = "Santa Bárbara d#{apostrophe}Oeste"
+        expect(described_class.get_code_by_name(municipalityName: name, stateCode: 'SP')).to eq('3545803')
+      end
     end
 
     it 'returns nil when the state has no such municipality' do
