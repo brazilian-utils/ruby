@@ -127,7 +127,11 @@ module BrazilianUtils
       return false unless license_plate.is_a?(String) && MASKED_PATTERN.match?(license_plate)
 
       plate = parse(license_plate)
-      type = Internal.option(type, :format) if type.is_a?(Hash)
+
+      if type.is_a?(Hash)
+        format = Internal.option(type, :format)
+        type = format if %w[LLLNNNN LLLNLNN].include?(format)
+      end
 
       case type.to_s
       when 'old_format', 'LLLNNNN'
