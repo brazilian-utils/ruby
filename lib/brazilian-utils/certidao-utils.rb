@@ -104,7 +104,8 @@ module BrazilianUtils
 
       accept = Internal.option(options, :accept)
       if accept
-        accepted = Array(accept).map(&:to_s)
+        # The name the other Brazilian Utils libraries use is read as well
+        accepted = Array(accept).map { |type| type.to_s == 'religious-marriage' ? 'religiousMarriage' : type.to_s }
         return false unless accepted.include?(raw[:type]) || accepted.include?(BOOK_TYPES[raw[:type]])
       end
 
