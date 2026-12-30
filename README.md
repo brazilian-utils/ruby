@@ -771,7 +771,7 @@ bundle exec rake data:cest
 SOURCE=~/Downloads/NBSa_2-0.csv bundle exec rake data:nbs
 ```
 
-A script checks what it downloads and changes nothing when the source is broken or has not changed. The tables older than their scripts (the CBO, for example) only receive new entries: the existing ones stay as they are, and the differences are printed. To take the official version of an entry, delete it from the file and run the script again.
+A script checks what it downloads and changes nothing when the source is broken or has not changed. The table of banks only receives new entries: the existing ones stay as they are, and the differences are printed. To take the official version of an entry, delete it from the file and run the script again.
 
 The CONFAZ refuses connections from GitHub Actions, and the DATASUS most of them: run `data:cest` and `data:cid10` from another network, or download the file by hand.
 

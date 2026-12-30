@@ -363,4 +363,22 @@ describe BrazilianUtils::CurrencyUtils do
     expect(described_class.convert_real_to_text(BigDecimal('100000000000000.01'))).to eq('cem trilhões de reais e um centavo')
     expect(described_class.convert_real_to_text(100_000_000_000_000.02)).to eq('cem trilhões de reais')
   end
+
+  describe 'exact and very large amounts' do
+    it 'keeps every digit of an Integer, a BigDecimal and a Rational' do
+      expect(described_class.format_currency(12_345_678_901_234_567_890)).to eq('12.345.678.901.234.567.890,00')
+      expect(described_class.format_currency(BigDecimal('1234567890123456.78'))).to eq('1.234.567.890.123.456,78')
+      expect(described_class.format_currency(Rational(12_345_678_901_234_567, 100))).to eq('123.456.789.012.345,67')
+      expect(described_class.format_currency(Rational(2, 3), precision: 20)).to eq('0,66666666666666666667')
+    end
+
+    it 'writes out up to the limit and refuses the rest without expanding it' do
+      expect(described_class.convert_real_to_text('999999999999999.99')).to end_with('reais e noventa e nove centavos')
+      expect(described_class.convert_real_to_text('1000000000000000')).to eq('')
+
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      expect(described_class.convert_real_to_text('1e30000000')).to eq('')
+      expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).to be < 1
+    end
+  end
 end

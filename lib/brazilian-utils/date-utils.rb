@@ -36,7 +36,7 @@ module BrazilianUtils
     HOLIDAYS_PATH = File.join(__dir__, 'data', 'holidays.json')
     private_constant :HOLIDAYS_PATH
 
-    ELECTION_NAME = 'Eleições (primeiro turno)'
+    ELECTION_NAME = 'Eleições (primeiro turno)'.freeze
     WEEKDAY_NAMES = %w[domingo segunda-feira terça-feira quarta-feira quinta-feira sexta-feira sábado].freeze
     private_constant :ELECTION_NAME, :WEEKDAY_NAMES
 
@@ -310,7 +310,7 @@ module BrazilianUtils
 
     # @private
     def self.holiday_table
-      @holiday_table ||= JSON.parse(File.read(HOLIDAYS_PATH, encoding: 'UTF-8'))
+      @holiday_table ||= JSON.parse(File.read(HOLIDAYS_PATH, encoding: 'UTF-8'), freeze: true)
     end
 
     # Reads an option by its Symbol or String key.
