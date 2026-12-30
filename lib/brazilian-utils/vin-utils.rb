@@ -1,10 +1,12 @@
+require_relative 'internal'
+
 module BrazilianUtils
-  # Utilities for validating a VIN (chassi) structurally: 17 characters,
-  # none of the excluded letters `I`, `O`, `Q`, and the check digit at
-  # position 9 (the North American / ISO 3779 rule).
+  # Utilities for validating a VIN (chassi) structurally: 17 characters and
+  # none of the excluded letters `I`, `O`, `Q`.
   #
-  # Brazilian rules do not mandate the check digit, so many Brazilian-built
-  # VINs fail it; this validates structure only, as the contract does.
+  # Brazilian rules do not mandate the check digit at position 9 (the North
+  # American rule), so many Brazilian-built VINs fail it: it is only checked on
+  # demand.
   module VINUtils
     TRANSLITERATION = {
       'A' => 1, 'B' => 2, 'C' => 3, 'D' => 4, 'E' => 5, 'F' => 6, 'G' => 7, 'H' => 8,
@@ -16,25 +18,29 @@ module BrazilianUtils
 
     EXCLUDED_LETTERS = %w[I O Q].freeze
 
+    # Characters the model year, at position 10, never has.
+    EXCLUDED_MODEL_YEARS = %w[U Z 0].freeze
+    private_constant :EXCLUDED_MODEL_YEARS
+
     # Validates a VIN structurally.
     #
     # @param value [String] Case-insensitive.
-    # @param options [Hash] `:checkDigit` (Boolean, default true) set to false
-    #   only checks the length and the letters, for a VIN that does not follow
-    #   the check digit rule, as the Brazilian ones may not.
+    # @param options [Hash] `:checkDigit` (Boolean, default false) also checks the
+    #   model year and the check digit of the North American rule.
     # @return [Boolean]
     def self.is_valid(value, options = {})
       return false unless value.is_a?(String)
 
-      vin = value.strip.upcase
-      return false unless vin.length == 17
-      return false unless vin.match?(/\A[A-Z0-9]{17}\z/)
+      vin = Internal.trim(value)
+      return false unless vin.match?(/\A[A-Za-z0-9]{17}\z/)
+
+      vin = vin.upcase
       return false if EXCLUDED_LETTERS.any? { |l| vin.include?(l) }
       return false if vin.chars.uniq.length == 1
-      return true if options.is_a?(Hash) && (options[:checkDigit] == false || options['checkDigit'] == false)
+      return true unless Internal.option(options, :checkDigit)
+      return false if EXCLUDED_MODEL_YEARS.include?(vin[9])
 
       values = vin.chars.map { |c| c.match?(/\d/) ? c.to_i : TRANSLITERATION[c] }
-      return false if values.include?(nil)
 
       sum = values.each_with_index.sum { |v, i| v * WEIGHTS[i] }
       remainder = sum % 11

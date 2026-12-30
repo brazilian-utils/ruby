@@ -14,8 +14,8 @@ RSpec.describe BrazilianUtils::VINUtils do
       expect(described_class.is_valid('1m8gdm9axkp042788')).to be true
     end
 
-    it 'rejects a wrong check digit' do
-      expect(described_class.is_valid('1HGCM82633A004353')).to be false
+    it 'does not verify the check digit by default' do
+      expect(described_class.is_valid('1HGCM82633A004353')).to be true
     end
 
     it 'rejects the excluded letter I' do
@@ -41,9 +41,21 @@ RSpec.describe BrazilianUtils::VINUtils do
     end
   end
 
-  describe 'checkDigit: false' do
-    it 'does not check the digit' do
-      expect(described_class.is_valid('9BWZZZ377VT004251')).to be false
+  describe 'the checkDigit option' do
+    it 'verifies the check digit' do
+      expect(described_class.is_valid('1HGCM82633A004352', checkDigit: true)).to be true
+      expect(described_class.is_valid('1HGCM82633A004353', checkDigit: true)).to be false
+      expect(described_class.is_valid('1M8GDM9AXKP042788', checkDigit: true)).to be true
+    end
+
+    it 'verifies the model year' do
+      # The check digit of this one is right, but no model year is written U
+      expect(described_class.is_valid('1HGCM8261UA004352')).to be true
+      expect(described_class.is_valid('1HGCM8261UA004352', checkDigit: true)).to be false
+    end
+
+    it 'does not check the digit when it is false' do
+      expect(described_class.is_valid('9BWZZZ377VT004251', checkDigit: true)).to be false
       expect(described_class.is_valid('9BWZZZ377VT004251', checkDigit: false)).to be true
       expect(described_class.is_valid('9BWZZZ377VT00425I', checkDigit: false)).to be false
     end

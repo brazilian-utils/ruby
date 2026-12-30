@@ -261,7 +261,7 @@ BrazilianUtils::LicensePlateUtils.convert_to_mercosul('ABC1234')  # => "ABC1C34"
 # VIN (Chassi)
 require 'brazilian-utils/vin-utils'
 BrazilianUtils::VINUtils.is_valid('1HGCM82633A004352')  # => true
-BrazilianUtils::VINUtils.is_valid('1M8GDM9AXKP042788')  # => true (dígito verificador X)
+BrazilianUtils::VINUtils.is_valid('1M8GDM9AXKP042788', checkDigit: true)  # => true (dígito verificador X)
 
 # Telefone
 require 'brazilian-utils/phone-utils'
@@ -628,7 +628,7 @@ BrazilianUtils::LicensePlateUtils.convert_to_mercosul('ABC1234')  # => "ABC1C34"
 # VIN (Chassis)
 require 'brazilian-utils/vin-utils'
 BrazilianUtils::VINUtils.is_valid('1HGCM82633A004352')  # => true
-BrazilianUtils::VINUtils.is_valid('1M8GDM9AXKP042788')  # => true (check digit is X)
+BrazilianUtils::VINUtils.is_valid('1M8GDM9AXKP042788', checkDigit: true)  # => true (check digit is X)
 
 # Phone
 require 'brazilian-utils/phone-utils'
