@@ -15,4 +15,11 @@ RSpec.describe BrazilianUtils::ClassTribUtils do
     expect(described_class.valid?('999999')).to be false
     expect(described_class.get('999999')).to be_nil
   end
+
+  it 'has the classifications of the table published on 2026-12-23' do
+    expect(described_class.get('620007')).to include(
+      cst: '620', name: 'Perecimento, deterioração, roubo, furto ou extravio no regime monofásico'
+    )
+    expect(described_class.get('220001')).to be_nil
+  end
 end
