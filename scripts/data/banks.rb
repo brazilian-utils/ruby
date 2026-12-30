@@ -27,13 +27,14 @@ module Datasets
       end
     end
 
-    def render(banks, current)
-      Datasets.pretty(Datasets.merge('banks.json', current.to_h { |bank| [bank['code'], bank] }, banks).values)
+    # The table is the file: a bank that left it has no code to look up.
+    def render(banks)
+      Datasets.pretty(banks.sort.to_h.values)
     end
   end
 
   run(__FILE__) do
     banks = Banks.parse(source(Banks::URL).force_encoding('UTF-8'))
-    write('banks.json', Banks.render(ensure_complete('STR participants', banks, Banks::MINIMUM), read('banks.json')))
+    write('banks.json', Banks.render(ensure_complete('STR participants', banks, Banks::MINIMUM)))
   end
 end
