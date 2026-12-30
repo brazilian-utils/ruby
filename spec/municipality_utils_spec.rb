@@ -65,6 +65,13 @@ RSpec.describe BrazilianUtils::MunicipalityUtils do
       expect(described_class.get_code_by_name(municipalityName: 'sao paulo', stateCode: 'SP')).to eq('3550308')
     end
 
+    it 'takes any character written as an apostrophe' do
+      ["'", '’', '‘', '´', '`'].each do |apostrophe|
+        name = "Santa Bárbara d#{apostrophe}Oeste"
+        expect(described_class.get_code_by_name(municipalityName: name, stateCode: 'SP')).to eq('3545803')
+      end
+    end
+
     it 'returns nil when the state has no such municipality' do
       expect(described_class.get_code_by_name(municipalityName: 'São Paulo', stateCode: 'AC')).to be_nil
       expect(described_class.get_code_by_name(nil)).to be_nil
