@@ -79,6 +79,12 @@ module ApiContract
     'cfop.isValid' => ->(a) { CFOPUtils.valid?(*a) },
     'cfop.parse' => ->(a) { CFOPUtils.parse(*a) },
 
+    # cid10
+    'cid10.format' => ->(a) { CID10Utils.format(*a) },
+    'cid10.get' => ->(a) { CID10Utils.get(*a) },
+    'cid10.isValid' => ->(a) { CID10Utils.valid?(*a) },
+    'cid10.parse' => ->(a) { CID10Utils.parse(*a) },
+
     # classTrib
     'classTrib.get' => ->(a) { ClassTribUtils.get(*a) },
     'classTrib.isValid' => ->(a) { ClassTribUtils.valid?(*a) },
