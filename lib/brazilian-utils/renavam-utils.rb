@@ -65,7 +65,7 @@ module BrazilianUtils
     def self.validate_renavam_format(renavam)
       return false unless renavam.is_a?(String)
       return false unless renavam.length == 11
-      return false unless renavam.match?(/^\d+$/)
+      return false unless renavam.match?(/\A\d+\z/)
       return false if renavam.chars.uniq.length == 1  # All same digit
 
       true

@@ -9,10 +9,10 @@ module BrazilianUtils
   # effort across Mercosul countries.
   module LicensePlateUtils
     # Pattern for old format license plates (LLLNNNN)
-    OLD_FORMAT_PATTERN = /^[A-Za-z]{3}[0-9]{4}$/.freeze
+    OLD_FORMAT_PATTERN = /\A[A-Za-z]{3}[0-9]{4}\Z/.freeze
     
     # Pattern for Mercosul format license plates (LLLNLNN)
-    MERCOSUL_PATTERN = /^[A-Z]{3}\d[A-Z]\d{2}$/.freeze
+    MERCOSUL_PATTERN = /\A[A-Z]{3}\d[A-Z]\d{2}\Z/.freeze
 
     # Converts an old pattern license plate (LLLNNNN) to Mercosul format (LLLNLNN).
     #
