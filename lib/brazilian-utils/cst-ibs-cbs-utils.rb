@@ -2,7 +2,7 @@ require 'json'
 
 module BrazilianUtils
   # Utilities for the CST-IBS/CBS table (Código de Situação Tributária of the
-  # IBS and the CBS), from the cClassTrib workbook published on 2026-06-23.
+  # IBS and the CBS), from the cClassTrib workbook published on 2026-12-23.
   module CSTIBSCBSUtils
     DATA_FILE = File.join(File.dirname(__FILE__), 'data', 'cst_ibs_cbs.json')
 
