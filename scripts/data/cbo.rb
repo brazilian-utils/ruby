@@ -25,8 +25,9 @@ module Datasets
       rows.select { |code, title| code.to_s.match?(/\A\d{6}\z/) && !title.to_s.empty? }.to_h
     end
 
-    def render(titles, current)
-      Datasets.single_line(Datasets.merge('cbo.json', current, titles))
+    # The table is the file: an occupation the ministry withdrew leaves it.
+    def render(titles)
+      Datasets.single_line(titles.sort.to_h)
     end
   end
 
@@ -36,6 +37,6 @@ module Datasets
     raise "#{CBO::FILE} has the SHA-256 #{digest}, not the reviewed one" unless digest == CBO::SHA256
 
     titles = CBO.parse(bytes.force_encoding('ISO-8859-1').encode('UTF-8'))
-    write('cbo.json', CBO.render(ensure_complete('CBO', titles, CBO::MINIMUM), read('cbo.json')))
+    write('cbo.json', CBO.render(ensure_complete('CBO', titles, CBO::MINIMUM)))
   end
 end

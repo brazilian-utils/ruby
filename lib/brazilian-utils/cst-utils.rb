@@ -1,4 +1,5 @@
 require 'json'
+require_relative 'internal'
 
 module BrazilianUtils
   # Utilities for the CST (Código de Situação Tributária) tables: ICMS
@@ -6,6 +7,8 @@ module BrazilianUtils
   # share a table).
   module CSTUtils
     DATA_FILE = File.join(File.dirname(__FILE__), 'data', 'cst.json')
+    FORMAT = /\A(?:\d{2}|\d#{Internal::SEPARATORS}\d{2})\z/.freeze
+    private_constant :FORMAT
 
     # @private
     def self.load_data
@@ -38,38 +41,27 @@ module BrazilianUtils
 
     # Checks whether a CST code is valid for a tax.
     #
-    # @param value [String, Numeric] A string or a non-negative integer. The
-    #   3-digit ICMS form (origin + Tabela B code) may have
-    #   separators right after the origin digit (e.g. `"1-10"`). A single
-    #   digit is padded to the 3-digit ICMS form; a 2-digit string is
-    #   checked as a Tabela B / IPI / PIS-COFINS code.
+    # @param value [String, Integer] The 3-digit ICMS form (origin + Tabela B
+    #   code) may have separators right after the origin digit (e.g. `"1-10"`).
+    #   A single digit is padded to it; 2 digits are read as a Tabela B, IPI or
+    #   PIS/COFINS code.
     # @param options [Hash] `:tax` picks the table: `"icms"`, `"ipi"`,
     #   `"pis"` or `"cofins"` (PIS and COFINS share a table). Omitted or
     #   unknown, every table is accepted.
     # @return [Boolean]
     def self.is_valid(value, options = {})
-      return false if value.nil?
+      return false unless Internal.code?(value)
 
-      tax = (options.is_a?(Hash) ? options[:tax] || options['tax'] : nil).to_s.downcase
-      tax = nil if tax.empty? || !%w[icms ipi pis cofins].include?(tax)
+      code = Internal.trim(value)
+      code = code.rjust(3, '0') if code.match?(/\A\d\z/)
+      return false unless FORMAT.match?(code)
 
-      raw = value.to_s.strip
-      return false if raw.empty?
-
-      three_digit, two_digit = normalize(raw)
-
-      icms_ok = !three_digit.nil? && icms_origins.include?(three_digit[0]) && icms_csts.include?(three_digit[1, 2])
-
-      case tax
-      when 'icms'
-        icms_ok
-      when 'ipi'
-        !two_digit.nil? && ipi_csts.include?(two_digit)
-      when 'pis', 'cofins'
-        !two_digit.nil? && pis_cofins_csts.include?(two_digit)
-      else
-        icms_ok ||
-          (!two_digit.nil? && (icms_csts.include?(two_digit) || ipi_csts.include?(two_digit) || pis_cofins_csts.include?(two_digit)))
+      digits = Internal.digits(code)
+      case Internal.option(options, :tax).to_s
+      when 'icms' then icms?(digits)
+      when 'ipi' then ipi_csts.include?(digits)
+      when 'pis', 'cofins' then pis_cofins_csts.include?(digits)
+      else icms?(digits) || ipi_csts.include?(digits) || pis_cofins_csts.include?(digits)
       end
     end
 
@@ -77,27 +69,15 @@ module BrazilianUtils
       alias valid? is_valid
     end
 
-    # Normalizes a raw CST value into a candidate 3-digit ICMS form and/or a
-    # candidate 2-digit (Tabela B / IPI / PIS-COFINS) form.
-    #
-    # @return [Array(String, nil), Array(nil, String), Array(nil, nil)]
+    # The Tabela B code alone, or after the digit of the origin.
     #
     # @private
-    def self.normalize(raw)
-      case raw
-      when /\A\d\z/
-        [raw.rjust(3, '0'), nil]
-      when /\A\d{3}\z/
-        [raw, nil]
-      when %r{\A\d[\s.\-/]+\d{2}\z}
-        [raw[0] + raw[-2, 2], nil]
-      when /\A\d{2}\z/
-        [nil, raw]
-      else
-        [nil, nil]
-      end
+    def self.icms?(digits)
+      return icms_csts.include?(digits) if digits.length == 2
+
+      icms_origins.include?(digits[0]) && icms_csts.include?(digits[1, 2])
     end
 
-    private_class_method :normalize
+    private_class_method :icms?
   end
 end

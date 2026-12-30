@@ -33,7 +33,8 @@ RSpec.describe BrazilianUtils::CSTUtils do
     context 'with the tax option' do
       it 'restricts to icms' do
         expect(described_class.is_valid('110', tax: 'icms')).to be true
-        expect(described_class.is_valid('00', tax: 'icms')).to be false
+        expect(described_class.is_valid('00', tax: 'icms')).to be true
+        expect(described_class.is_valid('07', tax: 'icms')).to be false
       end
 
       it 'restricts to ipi' do

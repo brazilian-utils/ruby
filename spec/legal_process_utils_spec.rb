@@ -48,51 +48,51 @@ RSpec.describe BrazilianUtils::LegalProcessUtils do
       expect(described_class.format_legal_process('00000000000000000000')).to eq('0000000-00.0000.0.00.0000')
     end
 
-    it 'returns nil for strings with wrong length' do
-      expect(described_class.format_legal_process('123')).to be_nil
+    it 'formats as far as the digits go' do
+      expect(described_class.format_legal_process('123')).to eq('123')
     end
 
-    it 'returns nil for strings with 19 digits' do
-      expect(described_class.format_legal_process('1234567890123456789')).to be_nil
+    it 'formats 19 digits' do
+      expect(described_class.format_legal_process('1234567890123456789')).to eq('1234567-89.0123.4.56.789')
     end
 
-    it 'returns nil for strings with 21 digits' do
-      expect(described_class.format_legal_process('123456789012345678901')).to be_nil
+    it 'drops the digits past the mask' do
+      expect(described_class.format_legal_process('123456789012345678901')).to eq('1234567-89.0123.4.56.7890')
     end
 
-    it 'returns nil for strings with non-digits' do
-      expect(described_class.format_legal_process('1234567890123456789a')).to be_nil
+    it 'ignores what is not a digit' do
+      expect(described_class.format_legal_process('1234567890123456789a')).to eq('1234567-89.0123.4.56.789')
     end
 
-    it 'returns nil for empty string' do
-      expect(described_class.format_legal_process('')).to be_nil
+    it 'returns an empty string for empty string' do
+      expect(described_class.format_legal_process('')).to eq('')
     end
 
-    it 'returns nil for nil input' do
-      expect(described_class.format_legal_process(nil)).to be_nil
+    it 'returns an empty string for nil input' do
+      expect(described_class.format_legal_process(nil)).to eq('')
     end
 
-    it 'returns nil for non-string input' do
-      expect(described_class.format_legal_process(12345678901234567890)).to be_nil
+    it 'returns an empty string for an integer too big to be a code' do
+      expect(described_class.format_legal_process(12345678901234567890)).to eq('')
     end
   end
 
   describe '.is_valid' do
     context 'with valid legal process IDs' do
       it 'validates a known valid ID' do
-        expect(described_class.is_valid('68476506120233030000')).to be true
+        expect(described_class.is_valid('00020802520125150049')).to be true
       end
 
       it 'validates another known valid ID' do
-        expect(described_class.is_valid('51808233720233030000')).to be true
+        expect(described_class.is_valid('00020802520125150049 ')).to be true
       end
 
       it 'validates formatted ID' do
-        expect(described_class.is_valid('6847650-61.2023.3.03.0000')).to be true
+        expect(described_class.is_valid('0002080-25.2012.5.15.0049')).to be true
       end
 
       it 'validates another formatted ID' do
-        expect(described_class.is_valid('5180823-37.2023.3.03.0000')).to be true
+        expect(described_class.is_valid('0002080 25 2012 5 15 0049')).to be true
       end
     end
 
@@ -145,7 +145,7 @@ RSpec.describe BrazilianUtils::LegalProcessUtils do
         # Generate a valid ID with correct checksum
         nnnnnnn = '1234567'
         year = '2023'
-        orgao = '3'
+        orgao = '8'
         tr = '03'
         oooo = '0000'
         
@@ -172,7 +172,7 @@ RSpec.describe BrazilianUtils::LegalProcessUtils do
     end
 
     it 'works the same as is_valid with valid ID' do
-      expect(described_class.valid?('68476506120233030000')).to be true
+      expect(described_class.valid?('00020802520125150049')).to be true
     end
 
     it 'works the same as is_valid with invalid ID' do
@@ -377,10 +377,10 @@ RSpec.describe BrazilianUtils::LegalProcessUtils do
       expect(described_class.valid?(cleaned)).to be true
     end
 
-    it 'validates real-world example' do
-      # Known valid IDs from Python implementation
-      expect(described_class.valid?('68476506120233030000')).to be true
-      expect(described_class.valid?('51808233720233030000')).to be true
+    it 'rejects a tribunal the segment does not have' do
+      # Resolução CNJ 65/2008: the STJ (3) files its processes under the tribunal 00
+      expect(described_class.valid?('68476506120233030000')).to be false
+      expect(described_class.valid?('51808233720233030000')).to be false
     end
 
     it 'formats real-world example' do

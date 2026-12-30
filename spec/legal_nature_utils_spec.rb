@@ -116,8 +116,9 @@ RSpec.describe BrazilianUtils::LegalNatureUtils do
         expect(described_class.is_valid('  2062')).to be true
       end
 
-      it 'validates code with a dot separator' do
-        expect(described_class.is_valid('20.62')).to be true
+      it 'accepts a separator before the last digit only' do
+        expect(described_class.is_valid('206.2')).to be true
+        expect(described_class.is_valid('20.62')).to be false
       end
     end
   end
@@ -361,5 +362,16 @@ RSpec.describe BrazilianUtils::LegalNatureUtils do
 
   it 'ignores options that are not a Hash' do
     expect(described_class.list(nil).length).to eq(described_class.list.length)
+  end
+
+  describe 'the retired codes' do
+    it 'point to the code of the CONCLA correspondence table' do
+      expect(described_class.get('3042')[:currentCode]).to eq('3069')
+    end
+
+    it 'are listed in the order of the codes' do
+      codes = described_class.list(include_retired: true).keys
+      expect(codes).to eq(codes.sort)
+    end
   end
 end

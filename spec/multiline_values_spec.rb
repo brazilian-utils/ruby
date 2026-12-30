@@ -28,7 +28,7 @@ RSpec.describe 'a value with more than one line' do
     ["00020802520125150049\n<script>", "x\n00020802520125150049"].each do |value|
       expect(BrazilianUtils::LegalProcessUtils.is_valid(value)).to be false
     end
-    expect(BrazilianUtils::LegalProcessUtils.format_legal_process("x\n00020802520125150049")).to be_nil
+    expect(BrazilianUtils::LegalProcessUtils.format_legal_process("x\n00020802520125150049")).to eq('0002080-25.2012.5.15.0049')
   end
 
   it 'is not a license plate' do

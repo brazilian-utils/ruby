@@ -163,33 +163,35 @@ RSpec.describe BrazilianUtils::LicensePlateUtils do
       end
     end
 
-    context 'when formatting fails' do
-      it 'returns nil for invalid format' do
-        expect(described_class.format_license_plate('ABCD123')).to be_nil
+    context 'when the plate is not whole' do
+      it 'returns an empty string for what cannot start a plate' do
+        expect(described_class.format_license_plate('ABCD123')).to eq('')
+        expect(described_class.format_license_plate('1234ABC')).to eq('')
       end
 
-      it 'returns nil for too short string' do
-        expect(described_class.format_license_plate('ABC123')).to be_nil
+      it 'formats as far as it goes' do
+        expect(described_class.format_license_plate('ABC123')).to eq('ABC-123')
+        expect(described_class.format_license_plate('abc1d')).to eq('ABC1D')
       end
 
-      it 'returns nil for too long string' do
-        expect(described_class.format_license_plate('ABC12345')).to be_nil
+      it 'drops what is past the plate' do
+        expect(described_class.format_license_plate('ABC12345')).to eq('ABC-1234')
       end
 
-      it 'returns nil for empty string' do
-        expect(described_class.format_license_plate('')).to be_nil
+      it 'returns an empty string for empty string' do
+        expect(described_class.format_license_plate('')).to eq('')
       end
 
-      it 'returns nil for non-string input' do
-        expect(described_class.format_license_plate(nil)).to be_nil
+      it 'returns an empty string for non-string input' do
+        expect(described_class.format_license_plate(nil)).to eq('')
       end
 
-      it 'returns nil for numeric input' do
-        expect(described_class.format_license_plate(1234567)).to be_nil
+      it 'returns an empty string for numeric input' do
+        expect(described_class.format_license_plate(1234567)).to eq('')
       end
 
-      it 'returns nil for plate with special characters' do
-        expect(described_class.format_license_plate('ABC@1234')).to be_nil
+      it 'ignores special characters' do
+        expect(described_class.format_license_plate('ABC@1234')).to eq('ABC-1234')
       end
     end
 
@@ -336,8 +338,11 @@ RSpec.describe BrazilianUtils::LicensePlateUtils do
         expect(described_class.is_valid('ABC@1234')).to be false
       end
 
-      it 'rejects plate with spaces' do
-        expect(described_class.is_valid('ABC 1234')).to be false
+      it 'accepts a separator between the letters and the rest only' do
+        expect(described_class.is_valid('ABC 1234')).to be true
+        expect(described_class.is_valid('ABC-1D23')).to be true
+        expect(described_class.is_valid('AB-C1234')).to be false
+        expect(described_class.is_valid("ABC1234\nABC")).to be false
       end
 
       it 'rejects Mercosul with lowercase letter in 5th position' do
@@ -504,11 +509,6 @@ RSpec.describe BrazilianUtils::LicensePlateUtils do
         plates = 10.times.map { described_class.generate('LLLNNNN') }
         expect(plates.uniq.length).to be > 1
       end
-
-      it 'accepts lowercase format parameter' do
-        plate = described_class.generate('lllnnnn')
-        expect(described_class.is_valid(plate, :old_format)).to be true
-      end
     end
 
     context 'when generating Mercosul format explicitly' do
@@ -522,27 +522,19 @@ RSpec.describe BrazilianUtils::LicensePlateUtils do
         expect(described_class.get_format(plate)).to eq('LLLNLNN')
       end
 
-      it 'accepts lowercase format parameter' do
-        plate = described_class.generate('lllnlnn')
-        expect(described_class.is_valid(plate, :mercosul)).to be true
+      it 'uses K to Z as the 5th character' do
+        plates = Array.new(200) { described_class.generate('LLLNLNN') }
+        expect(plates.map { |plate| plate[4] }).to all(match(/[K-Z]/))
       end
     end
 
-    context 'when generation fails' do
-      it 'returns nil for invalid format string' do
-        expect(described_class.generate('INVALID')).to be_nil
+    context 'when the format is unknown' do
+      it 'generates a Mercosul plate for an invalid string' do
+        expect(described_class.get_format(described_class.generate('INVALID'))).to eq('LLLNLNN')
       end
 
-      it 'returns nil for empty format string' do
-        expect(described_class.generate('')).to be_nil
-      end
-
-      it 'returns nil for wrong pattern LLLLNNN' do
-        expect(described_class.generate('LLLLNNN')).to be_nil
-      end
-
-      it 'returns nil for non-string format' do
-        expect(described_class.generate(123)).to be_nil
+      it 'generates a Mercosul plate for a non-string' do
+        expect(described_class.get_format(described_class.generate(123))).to eq('LLLNLNN')
       end
     end
   end

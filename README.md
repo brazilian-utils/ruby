@@ -771,7 +771,7 @@ bundle exec rake data:cest
 SOURCE=~/Downloads/NBSa_2-0.csv bundle exec rake data:nbs
 ```
 
-A script checks what it downloads and changes nothing when the source is broken or has not changed. The tables older than their scripts (the CBO, for example) only receive new entries: the existing ones stay as they are, and the differences are printed. To take the official version of an entry, delete it from the file and run the script again.
+A script checks what it downloads and changes nothing when the source is broken or has not changed. The table of banks only receives new entries: the existing ones stay as they are, and the differences are printed. To take the official version of an entry, delete it from the file and run the script again.
 
 The CONFAZ refuses connections from GitHub Actions, and the DATASUS most of them: run `data:cest` and `data:cid10` from another network, or download the file by hand.
 
@@ -786,6 +786,7 @@ The files out of this table are updated by hand.
 | `data:ibs_cbs` | `cst_ibs_cbs.json`, `class_trib.json` | [Tabela de cClassTrib, Portal da NF-e](https://www.nfe.fazenda.gov.br/portal/listaConteudo.aspx?tipoConteudo=/NJarYc9nus=) |
 | `data:isbn_ranges` | `isbn_ranges.json` | [RangeMessage, International ISBN Agency](https://www.isbn-international.org/export_rangemessage.xml) |
 | `data:legal_nature` | `legal_nature.json` | [Tabela de Natureza Jurídica 2021, CONCLA/IBGE](https://concla.ibge.gov.br/estrutura/natjur-estrutura/natureza-juridica-2021); the retired codes are kept by hand |
+| `data:municipalities` | `municipalities.json` | [Localidades, IBGE](https://servicodados.ibge.gov.br/api/v1/localidades/municipios) |
 | `data:municipality_area_codes` | `municipality_area_codes.json` | [Plano Geral de Códigos Nacionais, Anatel](https://www.anatel.gov.br/dadosabertos/paineis_de_dados/areastarifarias/pgcn.zip) |
 | `data:nbs` | `nbs.json` | [NBS 2.0, MDIC](https://www.gov.br/mdic/pt-br/images/REPOSITORIO/scs/decos/NBS/NBSa_2-0.csv) |
 | `data:service_items` | `service_items.json` | [Anexo B da NFS-e, Portal da NFS-e](https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual) |

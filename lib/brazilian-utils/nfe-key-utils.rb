@@ -1,4 +1,5 @@
 require_relative 'state-utils'
+require_relative 'internal'
 
 module BrazilianUtils
   # Utilities for the 44-position DF-e (Documento Fiscal eletrônico) access
@@ -19,14 +20,23 @@ module BrazilianUtils
 
     # Positions of the key that may have a letter (the first 12 of the CNPJ).
     ALPHANUMERIC_POSITIONS = (6..17).freeze
-    private_constant :AUTHORIZATION_SITE_MODELS, :ALPHANUMERIC_POSITIONS
 
-    # @private
-    def self.apply_mask(digits, group_size)
-      digits.chars.each_slice(group_size).map(&:join).join(' ')
-    end
+    # The forms of issue (tpEmis) each model has.
+    EMISSION_TYPES = {
+      '55' => '12345679', '57' => '134578', '58' => '123', '62' => '12', '63' => '12',
+      '64' => '1278', '65' => '12345679', '66' => '12', '67' => '1578'
+    }.freeze
 
-    private_class_method :apply_mask
+    # Codes (cNF) refused by the SEFAZ in the NF-e and in the NFC-e.
+    FORBIDDEN_CODES = [
+      *('0'..'9').map { |digit| digit * 8 },
+      *(0..9).map { |start| Array.new(8) { |index| (start + index) % 10 }.join }
+    ].freeze
+
+    PATTERN = Array.new(11, '0000').join(' ').freeze
+    FORMAT = /\A[0-9A-Za-z]{4}(?:#{Internal::SEPARATORS}[0-9A-Za-z]{4})*\z/.freeze
+    private_constant :AUTHORIZATION_SITE_MODELS, :ALPHANUMERIC_POSITIONS, :EMISSION_TYPES,
+                     :FORBIDDEN_CODES, :PATTERN, :FORMAT
 
     # @private
     def self.strip_id_prefix(raw)
@@ -54,10 +64,7 @@ module BrazilianUtils
     # @param value [String, Integer]
     # @return [String]
     def self.parse(value)
-      return '' unless value.is_a?(String) || value.is_a?(Integer)
-
-      raw = strip_id_prefix(value.to_s)
-      sanitize(raw)[0, LENGTH]
+      Internal.code?(value) ? sanitize(strip_id_prefix(Internal.trim(value)))[0, LENGTH] : ''
     end
 
     # Formats a DF-e access key into groups of 4 digits separated by
@@ -67,26 +74,16 @@ module BrazilianUtils
     # @param options [Hash] `:pad` left-pads with zeros to 44 digits first.
     # @return [String]
     def self.format(value, options = {})
-      raw = value.is_a?(String) ? strip_id_prefix(value) : value.to_s
-      digits = sanitize(raw)
-      digits = digits.rjust(LENGTH, '0') if options[:pad] || options['pad']
-      return '' if digits.empty?
-
-      apply_mask(digits, 4)
+      Internal.mask(parse(value), PATTERN, Internal.option(options, :pad))
     end
 
     # @private
     def self.normalize(value)
       return nil unless value.is_a?(String)
 
-      raw = strip_id_prefix(value.strip)
-      return nil if raw.empty?
-
-      # The printed groups of 4 are required once the key has letters.
-      return nil if raw.match?(/[A-Za-z]/) && !raw.match?(%r{\A\w{4}(?:[\s.\-/]*\w{4}){10}\z})
-
-      key = raw.gsub(%r{[\s.\-/]}, '').upcase
-      key.match?(/\A\d{6}[0-9A-Z]{12}\d{26}\z/) ? key : nil
+      raw = Internal.trim(strip_id_prefix(Internal.trim(value)))
+      key = Internal.strip_separators(raw).upcase
+      key if FORMAT.match?(raw) && key.match?(/\A\d{6}[0-9A-Z]{12}\d{26}\z/)
     end
 
     private_class_method :normalize
@@ -112,14 +109,7 @@ module BrazilianUtils
 
     # @private
     def self.cnf_ok?(cnf, nnf)
-      return false if cnf.chars.uniq.length == 1
-      return false if cnf.to_i == nnf.to_i
-
-      digits = cnf.chars.map(&:to_i)
-      ascending = digits.each_cons(2).all? { |a, b| b == (a + 1) % 10 }
-      descending = digits.each_cons(2).all? { |a, b| b == (a - 1) % 10 }
-
-      !(ascending || descending)
+      !FORBIDDEN_CODES.include?(cnf) && cnf.to_i != nnf.to_i
     end
 
     private_class_method :cnf_ok?
@@ -141,7 +131,8 @@ module BrazilianUtils
 
       return false unless StateUtils.get_by_ibge_code(cuf)
       return false unless VALID_MODELS.include?(model)
-      return false unless tpemis.match?(/\A[1-9]\z/)
+      return false unless digits[4, 2].to_i.between?(1, 12)
+      return false unless EMISSION_TYPES[model].include?(tpemis)
       return false if nnf.to_i.zero?
       return false if %w[55 65].include?(model) && !cnf_ok?(cnf, nnf)
 

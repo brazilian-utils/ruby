@@ -50,6 +50,7 @@ RSpec.describe BrazilianUtils::BankUtils do
 
     it 'returns nil for an empty string' do
       expect(described_class.get_by_ispb('')).to be_nil
+      expect(described_class.get_by_ispb(-60_701_190)).to be_nil
     end
   end
 

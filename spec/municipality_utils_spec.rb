@@ -16,6 +16,11 @@ RSpec.describe BrazilianUtils::MunicipalityUtils do
       )
     end
 
+    it 'has the name the IBGE gives the municipality today' do
+      expect(described_class.get_by_code('2104552')[:name]).to eq('Ribeirãozinho do Maranhão')
+      expect(described_class.get_code_by_name(municipalityName: 'Ribeirãozinho do Maranhão', stateCode: 'MA')).to eq('2104552')
+    end
+
     it 'accepts a masked code' do
       expect(described_class.get_by_code('355-030-8')).to eq(described_class.get_by_code('3550308'))
     end
@@ -46,8 +51,13 @@ RSpec.describe BrazilianUtils::MunicipalityUtils do
       expect(described_class.list('ZZ')).to eq([])
     end
 
-    it 'is case-sensitive (lowercase state code returns empty)' do
-      expect(described_class.list('df')).to eq([])
+    it 'ignores case and spaces around the state code' do
+      expect(described_class.list(' df ')).to eq(described_class.list('DF'))
+    end
+
+    it 'sorts the municipalities with the same name by the state' do
+      codes = described_class.list.select { |row| row[:name] == 'Alto Alegre' }.map { |row| row[:stateCode] }
+      expect(codes).to eq(%w[RS RR SP])
     end
 
     it 'returns every municipality when no state is given' do
