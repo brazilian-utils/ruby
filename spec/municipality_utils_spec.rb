@@ -16,6 +16,11 @@ RSpec.describe BrazilianUtils::MunicipalityUtils do
       )
     end
 
+    it 'has the name the IBGE gives the municipality today' do
+      expect(described_class.get_by_code('2104552')[:name]).to eq('Ribeirãozinho do Maranhão')
+      expect(described_class.get_code_by_name(municipalityName: 'Ribeirãozinho do Maranhão', stateCode: 'MA')).to eq('2104552')
+    end
+
     it 'accepts a masked code' do
       expect(described_class.get_by_code('355-030-8')).to eq(described_class.get_by_code('3550308'))
     end
