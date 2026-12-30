@@ -10,7 +10,7 @@ module BrazilianUtils
 
     # @private
     def self.load_data
-      @data ||= JSON.parse(File.read(DATA_FILE))
+      @data ||= JSON.parse(File.read(DATA_FILE, encoding: 'UTF-8'))
     end
 
     private_class_method :load_data
@@ -25,10 +25,10 @@ module BrazilianUtils
     # @private
     def self.to_symbolized(row)
       {
-        code: row['code'],
-        name: row['name'],
-        regionCode: row['regionCode'],
-        regionName: row['regionName'],
+        code: row['code'].dup,
+        name: row['name'].dup,
+        regionCode: row['regionCode'].dup,
+        regionName: row['regionName'].dup,
         ibgeCode: row['ibgeCode']
       }
     end
@@ -71,7 +71,7 @@ module BrazilianUtils
       return nil if normalized.empty?
 
       row = load_data.find { |r| normalize_name(r['name']) == normalized }
-      row && row['code']
+      row && row['code'].dup
     end
 
     # Returns the full name of a state from its two-letter code (sigla).
@@ -85,7 +85,7 @@ module BrazilianUtils
       return nil if normalized.empty?
 
       row = load_data.find { |r| r['code'] == normalized }
-      row && row['name']
+      row && row['name'].dup
     end
 
     # Returns the IANA time zone of a state (the zone of its capital).
@@ -99,7 +99,7 @@ module BrazilianUtils
       return nil if normalized.empty?
 
       row = load_data.find { |r| r['code'] == normalized }
-      row && row['timezone']
+      row && row['timezone'].dup
     end
   end
 end
