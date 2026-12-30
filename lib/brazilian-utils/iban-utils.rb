@@ -1,3 +1,5 @@
+require_relative 'internal'
+
 module BrazilianUtils
   # Utilities for the Brazilian IBAN: `BR` + 2 ISO 7064 MOD 97-10 check
   # digits + an 8-character bank ISPB + a 5-digit branch + a 10-digit account +
@@ -19,7 +21,7 @@ module BrazilianUtils
     # @param value [String, Integer]
     # @return [String]
     def self.parse(value)
-      return '' unless value.is_a?(String) || value.is_a?(Integer)
+      return '' unless Internal.code?(value)
 
       value.to_s.gsub(/[^a-zA-Z0-9]/, '').upcase[0, LENGTH]
     end

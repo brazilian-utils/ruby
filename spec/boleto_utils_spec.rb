@@ -165,14 +165,14 @@ RSpec.describe BrazilianUtils::BoletoUtils do
   end
 
   describe '.get_info' do
-    # NOTE: no acceptance cases were available in the contract for this
-    # function; the due-date (fator de vencimento) resolution in
-    # particular is unverified against a reference implementation.
-
     it 'extracts the bank code and amount from a valid boleto' do
-      info = described_class.get_info('60757135008571297205909229083648919190488862573')
-      expect(info[:bankCode]).to eq('607')
-      expect(info[:amount]).to eq(488_862_573)
+      info = described_class.get_info('00190000090114971860168524522114675860000102656')
+      expect(info[:bankCode]).to eq('001')
+      expect(info[:amount]).to eq(102_656)
+    end
+
+    it 'returns nil for a currency other than the real' do
+      expect(described_class.get_info('60757135008571297205909229083648919190488862573')).to be_nil
     end
 
     it 'returns nil for an invalid boleto' do
@@ -202,7 +202,7 @@ RSpec.describe BrazilianUtils::BoletoUtils do
 
     it 'has the segment and the value' do
       expect(described_class.get_info(line)).to include(
-        type: 'arrecadacao', segment: 4, amount: 2461, value: 24.61, hasEffectiveValue: true, dueDate: nil
+        type: 'arrecadacao', segment: 4, amount: 2461, value: 24.61, hasEffectiveValue: true, expirationDate: nil
       )
     end
   end
@@ -227,7 +227,7 @@ RSpec.describe BrazilianUtils::BoletoUtils do
     end
 
     def due_date(factor, reference)
-      described_class.get_info(barcode.call(factor), referenceDate: reference)[:dueDate]
+      described_class.get_info(barcode.call(factor), referenceDate: reference)[:expirationDate]
     end
 
     it 'follows the cycle that restarted at 1000 on 2025-02-22' do
@@ -247,7 +247,7 @@ RSpec.describe BrazilianUtils::BoletoUtils do
 
     it 'may be a Time, and falls back to today when it is not a date' do
       reference = Time.new(2018, 7, 1, 23, 59)
-      expect(described_class.get_info(barcode, referenceDate: reference)[:dueDate]).to eq(Date.new(2018, 7, 15))
+      expect(described_class.get_info(barcode, referenceDate: reference)[:expirationDate]).to eq(Date.new(2018, 7, 15))
       today = described_class.get_info(barcode)
       expect(described_class.get_info(barcode, referenceDate: 'hoje')).to eq(today)
       expect(described_class.get_info(barcode, nil)).to eq(today)
@@ -255,11 +255,16 @@ RSpec.describe BrazilianUtils::BoletoUtils do
 
     it 'picks the closest cycle when none is in the FEBRABAN range' do
       reference = Date.new(2018, 7, 15) + 3400
-      expect(described_class.get_info(barcode, referenceDate: reference)[:dueDate]).to eq(Date.new(2018, 7, 15))
+      expect(described_class.get_info(barcode, referenceDate: reference)[:expirationDate]).to eq(Date.new(2018, 7, 15))
+    end
+
+    it 'has the fields of the contract, and no other' do
+      info = described_class.get_info(barcode, referenceDate: Date.new(2018, 7, 1))
+      expect(info).to eq(bankCode: '001', amount: 102_656, expirationDate: Date.new(2018, 7, 15))
     end
 
     it 'never resolves to a date before the first cycle' do
-      expect(described_class.get_info(barcode, referenceDate: Date.new(1990, 1, 1))[:dueDate]).to eq(Date.new(2018, 7, 15))
+      expect(described_class.get_info(barcode, referenceDate: Date.new(1990, 1, 1))[:expirationDate]).to eq(Date.new(2018, 7, 15))
     end
   end
 
@@ -275,6 +280,28 @@ RSpec.describe BrazilianUtils::BoletoUtils do
   describe 'a generated boleto de arrecadação' do
     it 'is always valid, whatever the check digit rule' do
       200.times { expect(described_class.is_valid(described_class.generate(type: 'arrecadacao'))).to be true }
+    end
+  end
+
+  describe 'what is written between the digits' do
+    it 'is only spaces, dots, hyphens and slashes' do
+      expect(described_class.is_valid(' 00190.00009 01149.718601 68524.522114 6 75860000102656 ')).to be true
+      expect(described_class.is_valid('00190000090114971860168524522114675860000102656x')).to be false
+      expect(described_class.is_valid('Boleto 00190000090114971860168524522114675860000102656')).to be false
+    end
+  end
+
+  describe '.format of incomplete lines' do
+    it 'goes as far as the digits' do
+      expect(described_class.format('0019000')).to eq('00190.00')
+      expect(described_class.format('846')).to eq('846')
+      expect(described_class.format('')).to eq('')
+      expect(described_class.format('', pad: true)).to eq('')
+      expect(described_class.format(nil)).to eq('')
+    end
+
+    it 'pads to the 47 digits of a boleto de cobrança' do
+      expect(described_class.format('1', pad: true)).to eq('00000.00000 00000.000000 00000.000000 0 00000000000001')
     end
   end
 end
