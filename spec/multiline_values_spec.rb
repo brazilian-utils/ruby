@@ -36,4 +36,10 @@ RSpec.describe 'a value with more than one line' do
       expect(BrazilianUtils::LicensePlateUtils.is_valid(value)).to be false
     end
   end
+
+  it 'is not a date' do
+    ["01/01/2024\n<script>", "x\n01/01/2024"].each do |value|
+      expect(BrazilianUtils::DateUtils.convert_date_to_text(value).to_s).to eq('')
+    end
+  end
 end
