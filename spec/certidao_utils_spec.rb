@@ -80,6 +80,13 @@ RSpec.describe BrazilianUtils::CertidaoUtils do
       expect(described_class.is_valid('104539.01.55.2013.1.00012.021.0000123-21')).to be true
     end
 
+    it 'accepts both names of the religious marriage' do
+      %w[religious-marriage religiousMarriage 3].each do |type|
+        expect(described_class.is_valid('10453901552013300012021000012310', accept: [type])).to be true
+      end
+      expect(described_class.is_valid('10453901552013100012021000012321', accept: ['religious-marriage'])).to be false
+    end
+
     it 'rejects wrong check digits' do
       expect(described_class.is_valid('10453901552013100012021000012399')).to be false
     end
