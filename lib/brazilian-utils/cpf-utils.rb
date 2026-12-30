@@ -74,7 +74,7 @@ module BrazilianUtils
     # @note This method should not be used in new code and is only provided for
     #   backward compatibility. Use {format_cpf} instead.
     def self.display(cpf)
-      return nil unless cpf.to_s.match?(/^\d{11}$/)
+      return nil unless cpf.to_s.match?(/\A\d{11}\Z/)
       return nil if cpf.chars.uniq.length == 1
 
       format('%s.%s.%s-%s',
@@ -130,7 +130,7 @@ module BrazilianUtils
     # @note This method should not be used in new code and is only provided for
     #   backward compatibility. Use {valid?} instead.
     def self.validate(cpf)
-      return false unless cpf.to_s.match?(/^\d{11}$/)
+      return false unless cpf.to_s.match?(/\A\d{11}\Z/)
       return false if cpf.chars.uniq.length == 1
 
       (0..1).all? do |i|
@@ -294,7 +294,7 @@ module BrazilianUtils
       {
         base: digits[0, 8],
         fiscalRegion: digits[8],
-        states: FISCAL_REGION_STATES[digits[8]].dup,
+        states: FISCAL_REGION_STATES[digits[8]].map(&:dup),
         checkDigits: digits[9, 2]
       }
     end
