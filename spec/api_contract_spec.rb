@@ -158,6 +158,9 @@ module ApiContract
     'iban.isValid' => ->(a) { IBANUtils.valid?(*a) },
     'iban.parse' => ->(a) { IBANUtils.parse(*a) },
 
+    # ie
+    'ie.isValid' => ->(a) { IEUtils.valid?(*a) },
+
     # legalNature
     'legalNature.format' => ->(a) { LegalNatureUtils.format(*a) },
     'legalNature.generate' => ->(a) { LegalNatureUtils.generate(*a) },
