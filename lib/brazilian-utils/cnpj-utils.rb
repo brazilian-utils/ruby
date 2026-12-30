@@ -58,7 +58,7 @@ module BrazilianUtils
     # @note This method should not be used in new code and is only provided for
     #   backward compatibility. Use {format_cnpj} instead.
     def self.display(cnpj)
-      return nil unless cnpj.to_s.match?(/^\d{14}$/)
+      return nil unless cnpj.to_s.match?(/\A\d{14}\Z/)
       return nil if cnpj.chars.uniq.length == 1
 
       format('%s.%s.%s/%s-%s',
@@ -118,7 +118,7 @@ module BrazilianUtils
     # @note This method should not be used in new code and is only provided for
     #   backward compatibility. Use {valid?} instead.
     def self.validate(cnpj)
-      return false unless cnpj.to_s.match?(/^\d{14}$/)
+      return false unless cnpj.to_s.match?(/\A\d{14}\Z/)
       return false if cnpj.chars.uniq.length == 1
 
       (0..1).all? do |i|

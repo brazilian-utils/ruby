@@ -674,4 +674,15 @@ RSpec.describe BrazilianUtils::DateUtils do
       expect(described_class.is_holiday(targetDate: 'x', stateCode: 'SP')).to be false
     end
   end
+
+  describe 'the older options next to the new ones' do
+    it 'are not ignored' do
+      expect(described_class.is_holiday(date: Date.new(2024, 7, 9), stateCode: 'SP')).to be true
+      expect(described_class.is_holiday(date: Date.new(2024, 1, 1), stateCode: 'SP')).to be true
+      expect(described_class.is_business_day(Date.new(2024, 7, 9), state: 'SP', includeSaturday: true)).to be false
+      expect(described_class.is_business_day(Date.new(2024, 7, 9), 'uf' => 'sp', 'includeOptional' => true)).to be false
+      expect(described_class.is_business_day(Date.new(2024, 2, 13), optional: false, includeSaturday: true)).to be true
+      expect(described_class.is_business_day(Date.new(2024, 2, 13), optional: false, stateCode: 'SP')).to be true
+    end
+  end
 end
