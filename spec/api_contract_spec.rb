@@ -222,6 +222,11 @@ module ApiContract
     'nfeKey.isValid' => ->(a) { NfeKeyUtils.valid?(*a) },
     'nfeKey.parse' => ->(a) { NfeKeyUtils.parse(*a) },
 
+    # nfseKey
+    'nfseKey.getInfo' => ->(a) { NfseKeyUtils.get_info(*a) },
+    'nfseKey.isValid' => ->(a) { NfseKeyUtils.valid?(*a) },
+    'nfseKey.parse' => ->(a) { NfseKeyUtils.parse(*a) },
+
     # number
     'number.convertToWords' => ->(a) { NumberUtils.convert_to_words(*a) },
 

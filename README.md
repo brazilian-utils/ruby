@@ -62,6 +62,7 @@ Utilitários para trabalhar com formatos de dados brasileiros:
 - **Estados (UF)** - Consulta de estado, região e fuso horário
 - **Municípios** - Consulta de municípios por código IBGE
 - **Chave de Acesso NF-e/DF-e** - Validação, formatação e extração de dados
+- **Chave de Acesso NFS-e** - Validação e extração de dados (padrão nacional)
 - **Números por Extenso** - Conversão de números para texto
 - **Texto** - Capitalização e remoção de acentos
 
@@ -296,6 +297,10 @@ BrazilianUtils::NfeKeyUtils.is_valid('351704587165230001195500100000001210001234
 BrazilianUtils::NfeKeyUtils.format('35170458716523000119550010000000121000123458')
 # => "3517 0458 7165 2300 0119 5500 1000 0000 1210 0012 3458"
 
+# Chave de Acesso NFS-e
+require 'brazilian-utils/nfse-key-utils'
+BrazilianUtils::NfseKeyUtils.is_valid('35503082258716523000119000000000001226011357924683')  # => true
+
 # Números por Extenso
 require 'brazilian-utils/number-utils'
 BrazilianUtils::NumberUtils.convert_to_words(123)  # => "cento e vinte e três"
@@ -358,6 +363,7 @@ Para exemplos completos de cada utilitário, consulte a pasta [`examples/`](exam
 - [`GTINUtils`](lib/brazilian-utils/gtin-utils.rb) - GTIN
 - [`ISBNUtils`](lib/brazilian-utils/isbn-utils.rb) - ISBN-13
 - [`NfeKeyUtils`](lib/brazilian-utils/nfe-key-utils.rb) - Chave de acesso NF-e/DF-e
+- [`NfseKeyUtils`](lib/brazilian-utils/nfse-key-utils.rb) - Chave de acesso NFS-e
 - [`PixKeyUtils`](lib/brazilian-utils/pix-key-utils.rb) - Chave Pix
 - [`PixPayloadUtils`](lib/brazilian-utils/pix-payload-utils.rb) - Payload Pix (BR Code)
 - [`RegistroProfissionalUtils`](lib/brazilian-utils/registro-profissional-utils.rb) - OAB/CRM/CRO/CRP/CRC
@@ -419,6 +425,7 @@ Utilities for working with Brazilian data formats:
 - **States (UF)** - State, region, and timezone lookup
 - **Municipalities** - Municipality lookup by IBGE code
 - **NF-e/DF-e Access Key** - Validation, formatting, and field extraction
+- **NFS-e Access Key** - Validation and field extraction (national standard)
 - **Number to Words** - Convert numbers to text
 - **Text** - Capitalization and accent removal
 
@@ -653,6 +660,10 @@ BrazilianUtils::NfeKeyUtils.is_valid('351704587165230001195500100000001210001234
 BrazilianUtils::NfeKeyUtils.format('35170458716523000119550010000000121000123458')
 # => "3517 0458 7165 2300 0119 5500 1000 0000 1210 0012 3458"
 
+# NFS-e Access Key
+require 'brazilian-utils/nfse-key-utils'
+BrazilianUtils::NfseKeyUtils.is_valid('35503082258716523000119000000000001226011357924683')  # => true
+
 # Number to Words
 require 'brazilian-utils/number-utils'
 BrazilianUtils::NumberUtils.convert_to_words(123)  # => "cento e vinte e três"
@@ -715,6 +726,7 @@ For detailed examples of each utility, check the [`examples/`](examples/) folder
 - [`GTINUtils`](lib/brazilian-utils/gtin-utils.rb) - GTIN
 - [`ISBNUtils`](lib/brazilian-utils/isbn-utils.rb) - ISBN-13
 - [`NfeKeyUtils`](lib/brazilian-utils/nfe-key-utils.rb) - NF-e/DF-e access key
+- [`NfseKeyUtils`](lib/brazilian-utils/nfse-key-utils.rb) - NFS-e access key
 - [`PixKeyUtils`](lib/brazilian-utils/pix-key-utils.rb) - Pix key
 - [`PixPayloadUtils`](lib/brazilian-utils/pix-payload-utils.rb) - Pix payload (BR Code)
 - [`RegistroProfissionalUtils`](lib/brazilian-utils/registro-profissional-utils.rb) - OAB/CRM/CRO/CRP/CRC
