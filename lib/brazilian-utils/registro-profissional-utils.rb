@@ -63,8 +63,8 @@ module BrazilianUtils
 
     # @private
     def self.valid_uf?(uf, expected_state)
-      expected = expected_state.to_s.strip.upcase
-      UFS.include?(uf) && (expected.empty? || expected == uf)
+      expected = expected_state.to_s.upcase
+      UFS.include?(uf) && (expected.empty? || expected.strip == uf)
     end
 
     private_class_method :valid_uf?
