@@ -25,8 +25,8 @@ module BrazilianUtils
   end
 
   module DateUtils
-    DATE_REGEX = /^\d{2}\/\d{2}\/\d{4}$/.freeze
-    ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/.freeze
+    DATE_REGEX = /\A\d{2}\/\d{2}\/\d{4}\Z/.freeze
+    ISO_DATE_REGEX = /\A\d{4}-\d{2}-\d{2}\Z/.freeze
 
     MIN_YEAR = 1900
     MAX_YEAR = 2099
