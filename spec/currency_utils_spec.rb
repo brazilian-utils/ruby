@@ -46,12 +46,15 @@ describe BrazilianUtils::CurrencyUtils do
       expect(BrazilianUtils::CurrencyUtils.format_currency(10.12345)).to eq('10,12')
     end
 
-    it 'returns nil for invalid string' do
-      expect(BrazilianUtils::CurrencyUtils.format_currency('invalid')).to be_nil
+    it 'reads a string with no digits as 0' do
+      expect(BrazilianUtils::CurrencyUtils.format_currency('invalid')).to eq('0,00')
+      expect(BrazilianUtils::CurrencyUtils.format_currency(nil)).to eq('0,00')
     end
 
-    it 'returns nil for nil value' do
-      expect(BrazilianUtils::CurrencyUtils.format_currency(nil)).to be_nil
+    it 'returns an empty string for what is not a finite number' do
+      expect(BrazilianUtils::CurrencyUtils.format_currency([])).to eq('')
+      expect(BrazilianUtils::CurrencyUtils.format_currency(Float::NAN)).to eq('')
+      expect(BrazilianUtils::CurrencyUtils.format_currency(-Float::INFINITY)).to eq('')
     end
 
     it 'formats small decimal value' do
@@ -232,16 +235,18 @@ describe BrazilianUtils::CurrencyUtils do
     end
 
     context 'with invalid values' do
-      it 'returns nil for invalid string' do
-        expect(BrazilianUtils::CurrencyUtils.convert_real_to_text('invalid')).to be_nil
+      it 'returns an empty string for invalid string' do
+        expect(BrazilianUtils::CurrencyUtils.convert_real_to_text('invalid')).to eq('')
       end
 
-      it 'returns nil for nil value' do
-        expect(BrazilianUtils::CurrencyUtils.convert_real_to_text(nil)).to be_nil
+      it 'returns an empty string for nil value' do
+        expect(BrazilianUtils::CurrencyUtils.convert_real_to_text(nil)).to eq('')
+        expect(BrazilianUtils::CurrencyUtils.convert_real_to_text(Float::NAN)).to eq('')
       end
 
-      it 'returns nil for value exceeding 1 quadrillion' do
-        expect(BrazilianUtils::CurrencyUtils.convert_real_to_text(1_000_000_000_000_001.00)).to be_nil
+      it 'returns an empty string from 1 quadrillion on' do
+        expect(BrazilianUtils::CurrencyUtils.convert_real_to_text(1_000_000_000_000_000)).to eq('')
+        expect(BrazilianUtils::CurrencyUtils.convert_real_to_text(999_999_999_999_999)).to end_with('noventa e nove reais')
       end
     end
 
@@ -327,6 +332,61 @@ describe BrazilianUtils::CurrencyUtils do
       expect(described_class.format_currency(-0.006)).to eq('-0,01')
       expect(described_class.format_currency(-0.001, precision: 3)).to eq('-0,001')
       expect(described_class.format_currency(-10)).to eq('-10,00')
+    end
+  end
+
+  describe 'amounts read from a string' do
+    it 'keeps the decimals when punctuation ends the value' do
+      {
+        'R$ 1.234,56.' => 1234.56, 'R$ 10,00 (dez reais).' => 10.0, 'R$ 10,00...' => 10.0, '1.234,56.' => 1234.56,
+        '1234.' => 1234.0, '1.234,' => 1234.0, '12.' => 12.0, ',50' => 0.5, 'R$ .' => 0
+      }.each { |text, amount| expect(described_class.parse_currency(text)).to eq(amount) }
+      expect(described_class.format_currency('R$ 1.234,56.')).to eq('1.234,56')
+    end
+
+    it 'takes the sign from before the first digit' do
+      expect(described_class.format_currency('R$ -1.234,56')).to eq('-1.234,56')
+      expect(described_class.format_currency('-R$ 1.234,56', symbol: true)).to eq('-R$ 1.234,56')
+      expect(described_class.parse_currency('R$ -10,00')).to eq(-10.0)
+      expect(described_class.parse_currency('10-20')).to eq(10.2)
+    end
+
+    it 'reads a longer run of digits after the separator as thousands' do
+      expect(described_class.parse_currency('1.234')).to eq(1234.0)
+      expect(described_class.parse_currency('1,5')).to eq(1.5)
+      expect(described_class.parse_currency('10,')).to eq(10.0)
+    end
+  end
+
+  describe 'rounding' do
+    it 'is done in decimal, half up' do
+      expect(described_class.format_currency(1.005)).to eq('1,01')
+      expect(described_class.format_currency(-1.005)).to eq('-1,01')
+      expect(described_class.format_currency(0.5, precision: 0)).to eq('1')
+      expect(described_class.format_currency(-0.004)).to eq('0,00')
+    end
+  end
+
+  it 'writes the centavos of a BigDecimal at any size' do
+    expect(described_class.convert_real_to_text(BigDecimal('100000000000000.01'))).to eq('cem trilhões de reais e um centavo')
+    expect(described_class.convert_real_to_text(100_000_000_000_000.02)).to eq('cem trilhões de reais')
+  end
+
+  describe 'exact and very large amounts' do
+    it 'keeps every digit of an Integer, a BigDecimal and a Rational' do
+      expect(described_class.format_currency(12_345_678_901_234_567_890)).to eq('12.345.678.901.234.567.890,00')
+      expect(described_class.format_currency(BigDecimal('1234567890123456.78'))).to eq('1.234.567.890.123.456,78')
+      expect(described_class.format_currency(Rational(12_345_678_901_234_567, 100))).to eq('123.456.789.012.345,67')
+      expect(described_class.format_currency(Rational(2, 3), precision: 20)).to eq('0,66666666666666666667')
+    end
+
+    it 'writes out up to the limit and refuses the rest without expanding it' do
+      expect(described_class.convert_real_to_text('999999999999999.99')).to end_with('reais e noventa e nove centavos')
+      expect(described_class.convert_real_to_text('1000000000000000')).to eq('')
+
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      expect(described_class.convert_real_to_text('1e30000000')).to eq('')
+      expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).to be < 1
     end
   end
 end
