@@ -19,6 +19,10 @@
   "name": "Operação com EAC destinado à mistura com gasolina A, mas com saída do biocombustível com destinação diversa",
   "description": "Operação com EAC destinado à mistura com gasolina A, mas com saída do biocombustível com destinação diversa, observado o art. 179 da Lei Complementar nº 214, de 2025."
  },
+ "000006": {
+  "name": "Situações tributadas integralmente pelo IBS e CBS realizadas por autônomo",
+  "description": "Situações tributadas integralmente pelo IBS e CBS realizadas por autônomo"
+ },
  "010001": {
   "name": "Operações do FGTS não realizadas pela Caixa Econômica Federal",
   "description": "Operações do FGTS não realizadas pela Caixa Econômica Federal, observado o art. 212 da Lei Complementar nº 214, de 2025."
@@ -104,8 +108,8 @@
   "description": "Fornecimento dos produtos hortícolas, frutas e ovos, relacionados no Anexo XV da Lei Complementar nº 214 , de 2025, com a especificação das respectivas classificações da NCM/SH e desde que não cozidos, observado o art. 148 da Lei Complementar nº 214, de 2025."
  },
  "200015": {
-  "name": "Venda de automóveis de passageiros de fabricação nacional adquiridos por motoristas profissionais ou pessoas com deficiência",
-  "description": "Venda de automóveis de passageiros de fabricação nacional de, no mínimo, 4 (quatro) portas, inclusive a de acesso ao bagageiro, quando adquiridos por motoristas profissionais que exerçam, comprovadamente, em automóvel de sua propriedade, atividade de condutor autônomo de passageiros, na condição de titular de autorização, permissão ou concessão do poder público, e que destinem o automóvel à utilização na categoria de aluguel (táxi), ou por pessoas com deficiência física, visual, auditiva, deficiência mental severa ou profunda, transtorno do espectro autista, com prejuízos na comunicação social e em padrões restritos ou repetitivos de comportamento de nível moderado ou grave, nos termos da legislação relativa à matéria, observado o disposto no art. 149 da Lei Complementar nº 214, de 2025."
+  "name": "Venda de automóveis de passageiros de fabricação nacional adquiridos por motoristas profissionais",
+  "description": "Venda de automóveis de passageiros de fabricação nacional de, no mínimo, 4 (quatro) portas, inclusive a de acesso ao bagageiro, quando adquiridos por motoristas profissionais que exerçam, comprovadamente, em automóvel de sua propriedade, atividade de condutor autônomo de passageiros, na condição de titular de autorização, permissão ou concessão do poder público, e que destinem o automóvel à utilização na categoria de aluguel (táxi), observado o disposto no art. 149 da Lei Complementar nº 214, de 2025."
  },
  "200016": {
   "name": "Prestação de serviços de pesquisa e desenvolvimento por Instituição Científica, Tecnológica e de Inovação (ICT)",
@@ -263,6 +267,26 @@
   "name": "Fornecimento de bem material pela cooperativa de produção agropecuária a associado não sujeito ao regime regular do IBS e da CBS",
   "description": "Fornecimento de bem material pela cooperativa de produção agropecuária a associado não sujeito ao regime regular do IBS e da CBS com anulação de créditos referentes ao bem fornecido, observado o art. 271 da Lei Complementar nº 214, de 2025."
  },
+ "200055": {
+  "name": "Fornecimento dos serviços com redução de alíquota de 60% realizado por autônomo",
+  "description": "Fornecimento dos serviços com redução de alíquota de 60% realizado por autônomo, observado o art. 128 da Lei Complementar nº 214, de 2025."
+ },
+ "200056": {
+  "name": "Fornecimento dos serviços com redução de alíquota de 30% realizado por autônomo",
+  "description": "Fornecimento dos serviços com redução de alíquota de 30% realizado por autônomo, observado o art. 127 da Lei Complementar nº 214, de 2025."
+ },
+ "200057": {
+  "name": "Venda de automóveis de passageiros de fabricação nacional adquiridos por pessoas com deficiência física, visual ou auditiva",
+  "description": "Venda de automóveis de passageiros de fabricação nacional de, no mínimo, 4 (quatro) portas, inclusive a de acesso ao bagageiro, quando adquiridos por pessoas com deficiência física, visual ou auditiva, com aplicação de alíquota zero sobre todo o preço de venda, observado o disposto no art. 149 da Lei Complementar nº 214, de 2025."
+ },
+ "200058": {
+  "name": "Venda de automóveis de passageiros de fabricação nacional adquiridos por pessoas com deficiência mental severa ou profunda",
+  "description": "Venda de automóveis de passageiros de fabricação nacional de, no mínimo, 4 (quatro) portas, inclusive a de acesso ao bagageiro, quando adquiridos por pessoas com deficiência mental severa ou profunda, com aplicação de alíquota zero sobre todo o preço de venda, observado o disposto no art. 149 da Lei Complementar nº 214, de 2025."
+ },
+ "200059": {
+  "name": "Venda de automóveis de passageiros de fabricação nacional adquiridos por pessoas com transtorno do espectro autista",
+  "description": "Venda de automóveis de passageiros de fabricação nacional de, no mínimo, 4 (quatro) portas, inclusive a de acesso ao bagageiro, quando adquiridos por pessoas com transtorno do espectro autista, com aplicação de alíquota zero sobre todo o preço de venda, observado o disposto no art. 149 da Lei Complementar nº 214, de 2025."
+ },
  "221001": {
   "name": "Locação, cessão onerosa ou arrendamento de bem imóvel com alíquota sobre a receita bruta",
   "description": "Locação, cessão onerosa ou arrendamento de bem imóvel com alíquota sobre a receita bruta, observado o art. 487 da Lei Complementar nº 214, de 2025."
@@ -291,6 +315,14 @@
   "name": "Fornecimento de serviços de transporte público coletivo de passageiros rodoviário e metroviário com medição por quilômetro rodado",
   "description": "Fornecimento de serviços de transporte público coletivo de passageiros rodoviário e metroviário de caráter urbano, semiurbano e metropolitano, sob regime de autorização, permissão ou concessão pública, com medição por quilômetro rodado, observado o art. 157 da Lei Complementar nº 214, de 2025."
  },
+ "400003": {
+  "name": "Bagagens",
+  "description": "Bagagens de viajantes e de tripulantes, acompanhadas ou desacompanhadas, observado o art. 94 da Lei Complementar nº 214, de 2025."
+ },
+ "400004": {
+  "name": "Remessas internacionais",
+  "description": "Remessas internacionais, observado o art. 94 da Lei Complementar nº 214, de 2025."
+ },
  "410001": {
   "name": "Fornecimento de bonificações quando constem no documento fiscal e que não dependam de evento posterior",
   "description": "Fornecimento de bonificações quando constem do respectivo documento fiscal e que não dependam de evento posterior, observado o art. 5º da Lei Complementar nº 214, de 2025."
@@ -300,8 +332,8 @@
   "description": "Transferências entre estabelecimentos pertencentes ao mesmo contribuinte, observado o art. 6º da Lei Complementar nº 214, de 2025."
  },
  "410003": {
-  "name": "Doações sem contraprestação em benefício do doador",
-  "description": "Doações que não tenham por objeto bens ou serviços que tenham permitido a apropriação de créditos pelo doador, observado o art. 6º da Lei Complementar nº 214, de 2025."
+  "name": "Doações e amostras grátis sem contraprestação em benefício do doador",
+  "description": "Doações e amostras grátis que não tenham por objeto bens ou serviços que tenham permitido a apropriação de créditos pelo doador, observado o art. 6º da Lei Complementar nº 214, de 2025."
  },
  "410004": {
   "name": "Exportações de bens e serviços",
@@ -392,8 +424,8 @@
   "description": "Alienação de bem que tenha sido objeto de garantia constituída em favor do grupo de consórcio em que o prestador da garantia não seja contribuinte, observado o art. 204 da Lei Complementar nº 214, de 2025."
  },
  "410026": {
-  "name": "Doação com anulação de crédito",
-  "description": "Doações sem contraprestação em benefício do doador, com anulação de crédito apropriados pelo doador referente ao fornecimento doado, observado o art. 6º da Lei Complementar nº 214, de 2025."
+  "name": "Doação e amostras grátis com anulação de crédito",
+  "description": "Doações e amostras grátis sem contraprestação em benefício do doador, com anulação de crédito apropriados pelo doador referente ao fornecimento doado, observado o art. 6º da Lei Complementar nº 214, de 2025."
  },
  "410027": {
   "name": "Exportação de serviço ou de bem imaterial",
@@ -408,7 +440,7 @@
   "description": "Operações não sujeitas à incidência de IBS e de CBS, alcançadas apenas por obrigação acessória do ICMS, observado o art. 4º da Lei Complementar nº 214, de 2025."
  },
  "410030": {
-  "name": "Estorno de crédito por perecimento, deteriorização, roubo, furto ou extravio.",
+  "name": "Estorno de crédito por perecimento, deterioração, roubo, furto ou extravio.",
   "description": "Estorno de crédito apropriado de bens adquiridos e venham a perecer, deteriorar-se ou ser objeto de roubo, furto ou extravio, observado o art. 47 da Lei Complementar nº 214, de 2025."
  },
  "410031": {
@@ -432,12 +464,20 @@
   "description": "Fornecimento realizado por nanoempreendedor, observado o art. 26 da Lei Complementar nº 214, de 2025."
  },
  "410036": {
-  "name": "Descontos incondicionais",
-  "description": "Descontos incondicionais, observado o art. 12 da Lei Complementar nº 214, de 2025."
+  "name": "Descontos financeiros em nota fatura",
+  "description": "Descontos financeiros em nota fatura, observado o art. 12 da Lei Complementar nº 214, de 2025."
  },
  "410037": {
   "name": "Importação os bens materiais sem incidência de IBS e CBS",
   "description": "Importação os bens materiais sem incidência de IBS e CBS, observado o art. 66 da Lei Complementar nº 214, de 2025."
+ },
+ "410038": {
+  "name": "Incorporação do bem ao ativo imobilizado pelo fabricante",
+  "description": "Incorporação do bem ao ativo imobilizado pelo fabricante, observado o art. 412 da Lei Complementar nº 214, de 2025."
+ },
+ "410039": {
+  "name": "Extração de bem mineral",
+  "description": "Extração de bem mineral, observado o art. 412 da Lei Complementar nº 214, de 2025."
  },
  "410999": {
   "name": "Operações não onerosas sem previsão de tributação, não especificadas anteriormente",
@@ -446,6 +486,10 @@
  "510001": {
   "name": "Operações, sujeitas a diferimento, com energia elétrica, relativas à importação, geração, comercialização, distribuição e transmissão",
   "description": "Operações, sujeitas a diferimento, com energia elétrica ou com direitos a ela relacionados, relativas à importação, geração, comercialização, distribuição e transmissão, observado o art. 28 da Lei Complementar nº 214, de 2025."
+ },
+ "510002": {
+  "name": "Operações, sujeitas a diferimento, com insumos agropecuários e aquícolas (Anexo IX) - DUIMP",
+  "description": "Operações, sujeitas a diferimento, com insumos agropecuários e aquícolas, observado o art. 138 da Lei Complementar nº 214, de 2025."
  },
  "515001": {
   "name": "Operações, sujeitas a diferimento, com insumos agropecuários e aquícolas (Anexo IX)",
@@ -472,12 +516,12 @@
   "description": "Regimes de Depósito, observado o art. 87 da Lei Complementar nº 214, de 2025."
  },
  "550006": {
-  "name": "Regimes de Permanência Temporária",
-  "description": "Regimes de Permanência Temporária, observado o art. 88 da Lei Complementar nº 214, de 2025."
+  "name": "Regimes de Permanência Temporária com suspensão total",
+  "description": "Regimes de Permanência Temporária com suspensão total, observado o art. 88 da Lei Complementar nº 214, de 2025."
  },
  "550007": {
-  "name": "Regimes de Aperfeiçoamento",
-  "description": "Regimes de Aperfeiçoamento, observado o art. 90 da Lei Complementar nº 214, de 2025."
+  "name": "Regimes de Aperfeiçoamento (Recof)",
+  "description": "Regimes de Aperfeiçoamento (Recof), observado o art. 90 da Lei Complementar nº 214, de 2025."
  },
  "550008": {
   "name": "Importação de bens para o Regime de Repetro-Temporário",
@@ -505,7 +549,7 @@
  },
  "550014": {
   "name": "Zona de Processamento de Exportação",
-  "description": "Zona de Processamento de Exportação, observado os arts. 99, 100 e 102 da Lei Complementar nº 214, de 2025."
+  "description": "Zona de Processamento de Exportação, observado os arts. 99 e 100 da Lei Complementar nº 214, de 2025."
  },
  "550015": {
   "name": "Regime Tributário para Incentivo à Modernização e à Ampliação da Estrutura Portuária",
@@ -545,11 +589,35 @@
  },
  "550024": {
   "name": "Regime Tributário para Incentivo à Atividade Naval - Renaval (Art. 107, II)",
-  "description": "Importações e nas aquisições no mercado interno de máquinas, equipamentos e veículos destinados a utilização nas atividades de que trata o inciso IIIdo art. 107 efetuadas para incorporação a seu ativo imobilizado, observado o art. 107 da Lei Complementar nº 214, de 2025."
+  "description": "Importações e nas aquisições no mercado interno de máquinas, equipamentos e veículos destinados a utilização nas atividades de que trata o inciso III do art. 107 efetuadas para incorporação a seu ativo imobilizado, observado o art. 107 da Lei Complementar nº 214, de 2025."
  },
  "550025": {
   "name": "Regime Tributário para Incentivo à Atividade Naval - Renaval (Art. 107, III)",
   "description": "Importações e nas aquisições no mercado interno de matérias-primas, produtos intermediários, partes, peças e componentes para utilização na construção, conservação, modernização e reparo de embarcações pré-registradas ou registradas no REB, observado o art. 107 da Lei Complementar nº 214, de 2025."
+ },
+ "550026": {
+  "name": "Regimes de admissão temporária com suspensão total do pagamento dos tributos (ZFM)",
+  "description": "Regimes de admissão temporária com suspensão total do pagamento dos tributos durante o período de sua permanência na Zona Franca de Manaus, observado o art. 89 da Lei Complementar nº 214, de 2025."
+ },
+ "550027": {
+  "name": "Regimes de Aperfeiçoamento (Drawback)",
+  "description": "Regimes de Aperfeiçoamento (Drawback), observado o art. 90 da Lei Complementar nº 214, de 2025."
+ },
+ "550028": {
+  "name": "Regimes de Aperfeiçoamento (Admissão temporária)",
+  "description": "Regimes de Aperfeiçoamento (Admissão temporária), observado o art. 90 da Lei Complementar nº 214, de 2025."
+ },
+ "550029": {
+  "name": "Zona de Processamento de Exportação",
+  "description": "Zona de Processamento de Exportação, observado os art. 102 da Lei Complementar nº 214, de 2025."
+ },
+ "550030": {
+  "name": "Regimes de Permanência Temporária para utilização econômica com pagamento proporcional",
+  "description": "Regimes de Permanência Temporária para utilização econômica com pagamento proporcional, observado o art. 89 da Lei Complementar nº 214, de 2025."
+ },
+ "550031": {
+  "name": "Regimes de Permanência Temporária de aeronaves, seus componentes e motores, com dispensa de pagamento",
+  "description": "Regimes de Permanência Temporária de aeronaves, seus componentes e motores, com dispensa de pagamento, observado o art. 89 da Lei Complementar nº 214, de 2025."
  },
  "620001": {
   "name": "Tributação monofásica sobre combustíveis",
@@ -576,8 +644,8 @@
   "description": "Tributação monofásica sobre combustíveis cobrada anteriormente, observador o art. 180 da Lei Complementar nº 214, de 2025."
  },
  "620007": {
-  "name": "Perecimento, deteriorização, roubo, furto ou extravio no regime monofásico",
-  "description": "Perecimento, deteriorização, roubo, furto ou extravio no regime monofásico sem estorno de crédito, observado o art. 47 da Lei Complementar nº 214, de 2025."
+  "name": "Perecimento, deterioração, roubo, furto ou extravio no regime monofásico",
+  "description": "Perecimento, deterioração, roubo, furto ou extravio no regime monofásico sem estorno de crédito, observado o art. 47 da Lei Complementar nº 214, de 2025."
  },
  "800001": {
   "name": "Fusão, cisão ou incorporação",
@@ -609,15 +677,15 @@
  },
  "820002": {
   "name": "Documento com informações de fornecimento de serviços de planos de assistência funerária",
-  "description": "Documento com informações de fornecimento de serviços de planos de assinstência funerária, mas com tributação realizada por outro meio, observado o art. 236 da Lei Complementar nº 214, de 2025."
+  "description": "Documento com informações de fornecimento de serviços de planos de assistência funerária, mas com tributação realizada por outro meio, observado o art. 236 da Lei Complementar nº 214, de 2025."
  },
  "820003": {
   "name": "Documento com informações de fornecimento de serviços de planos de assistência à saúde de animais domésticos",
-  "description": "Documento com informações de fornecimento de serviços de planos de assinstência à saúde de animais domésticos, mas com tributação realizada por outro meio, observado o art. 243 da Lei Complementar nº 214, de 2025."
+  "description": "Documento com informações de fornecimento de serviços de planos de assistência à saúde de animais domésticos, mas com tributação realizada por outro meio, observado o art. 243 da Lei Complementar nº 214, de 2025."
  },
  "820004": {
-  "name": "Documento com informações de prestação de serviços de consursos de prognósticos",
-  "description": "Documento com informações de prestação de serviços de consursos de prognósticos, mas com tributação realizada por outro meio, observado o art. 248 da Lei Complementar nº 214, de 2025."
+  "name": "Documento com informações de prestação de serviços de concursos de prognósticos",
+  "description": "Documento com informações de prestação de serviços de concursos de prognósticos, mas com tributação realizada por outro meio, observado o art. 248 da Lei Complementar nº 214, de 2025."
  },
  "820005": {
   "name": "Documento com informações de alienação de bens imóveis",
@@ -636,11 +704,15 @@
   "description": "Documento com informações de fornecimento de serviço continuado, mas com tributação realizada em fatura anterior, observado o art. 10 da Lei Complementar nº 214, de 2025."
  },
  "820009": {
-  "name": "Cobrança relativa a fornecimentos declarados em outro documento",
-  "description": "Cobrança relativa a fornecimentos declarados em outro documento, observado o art. 60 da Lei Complementar nº 214, de 2025."
+  "name": "Fornecimentos declarados e tributados em outro documento",
+  "description": "Fornecimentos declarados e tributados em outro documento, observado o art. 60 da Lei Complementar nº 214, de 2025."
+ },
+ "820010": {
+  "name": "Contranota para registro da aquisição de bens e serviços de produtor rural contribuinte",
+  "description": "Contranota para registro da aquisição de bens e serviços de produtor rural contribuinte, com tributação declarada no documento fiscal do fornecedor, observado o art. 60 da Lei Complementar nº 214, de 2025."
  },
  "830001": {
   "name": "Documento com exclusão da BC da CBS e do IBS de energia elétrica fornecida pela distribuidora à UC",
-  "description": "Documento com exclusão da base de cálculo da CBS e do IBS refrente à energia elétrica fornecida pela distribuidora à unidade consumidora, conforme Art 28, parágrafos 3° e 4°."
+  "description": "Documento com exclusão da base de cálculo da CBS e do IBS referente à energia elétrica fornecida pela distribuidora à unidade consumidora, conforme Art. 28, parágrafos 3° e 4°."
  }
 }
