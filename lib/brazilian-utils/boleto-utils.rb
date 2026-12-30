@@ -113,7 +113,8 @@ module BrazilianUtils
         pad = options[:pad] || options['pad']
 
         if pad
-          target = digits[0] == '8' ? 48 : 47
+          # A bank code may start with 8 too: its line is complete with 47 digits
+          target = digits[0] == '8' && digits.length != 47 ? 48 : 47
           digits = digits.rjust(target, '0')
         end
 
