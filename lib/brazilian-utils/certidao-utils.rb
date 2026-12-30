@@ -161,7 +161,7 @@ module BrazilianUtils
         acervo: raw[:acervo],
         service: raw[:service],
         year: raw[:year].to_i,
-        type: BOOK_TYPES[raw[:type]],
+        type: BOOK_TYPES[raw[:type]].dup,
         typeCode: raw[:type].to_i,
         book: raw[:book],
         page: raw[:page],

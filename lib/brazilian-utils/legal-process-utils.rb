@@ -280,7 +280,7 @@ module BrazilianUtils
       return @legal_process_data if @legal_process_data
 
       if File.exist?(DATA_FILE)
-        @legal_process_data = JSON.parse(File.read(DATA_FILE))
+        @legal_process_data = JSON.parse(File.read(DATA_FILE, encoding: 'UTF-8'))
       else
         nil
       end
