@@ -13,7 +13,7 @@ module BrazilianUtils
 
     # @private
     def self.load_data
-      @data ||= JSON.parse(File.read(DATA_FILE))
+      @data ||= JSON.parse(File.read(DATA_FILE, encoding: 'UTF-8'))
     end
 
     private_class_method :load_data
@@ -54,7 +54,7 @@ module BrazilianUtils
       return nil unless code
 
       description = load_data[code]
-      description && { code: code, description: description }
+      description && { code: code, description: description.dup }
     end
 
     # Formats a CFOP as `N.NNN`. The mask is progressive and only the
