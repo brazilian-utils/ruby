@@ -59,7 +59,7 @@ module BrazilianUtils
     end
 
     # Finds the IBGE code of a municipality by its name and state. Accents,
-    # letter case and repeated spaces are ignored.
+    # letter case, repeated spaces and the kind of apostrophe are ignored.
     #
     # @param params [Hash] `:municipalityName` (String) and `:stateCode`
     #   (String, the UF).
@@ -94,9 +94,14 @@ module BrazilianUtils
       info[:stateCodes].flat_map { |state_code| rows.fetch(state_code, []).map { |row| to_symbolized(row) } }
     end
 
+    # What people and word processors write in place of an apostrophe, as in
+    # "Olho d’Água". The acute accent is the character of its own, not a mark.
+    APOSTROPHES = /[’‘´`]/.freeze
+    private_constant :APOSTROPHES
+
     # @private
     def self.normalize_name(name)
-      TextUtils.remove_accents(name).gsub(/\s+/, ' ').strip.upcase
+      TextUtils.remove_accents(name).gsub(APOSTROPHES, "'").gsub(/\s+/, ' ').strip.upcase
     end
 
     # Accents and letter case do not count; a space comes before a hyphen, which

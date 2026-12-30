@@ -71,6 +71,7 @@ RSpec.describe BrazilianUtils::TextUtils do
       expect(described_class.capitalize('josé não ama MARIA', lowerCaseWords: %w[não ama])).to eq('José não ama Maria')
       expect(described_class.capitalize('fulano me liga', upperCaseWords: %w[ME])).to eq('Fulano Me Liga')
       expect(described_class.capitalize('fulano me', upperCaseWords: %w[ME])).to eq('Fulano ME')
+      expect(described_class.capitalize('fulano ltda-me', upperCaseWords: %w[ME])).to eq('Fulano Ltda-ME')
     end
   end
 
@@ -83,6 +84,11 @@ RSpec.describe BrazilianUtils::TextUtils do
       'padaria do zé ltda me' => 'Padaria do Zé LTDA ME',
       'casa de carnes s/a' => 'Casa de Carnes S/A',
       'banco do brasil s.a.' => 'Banco do Brasil S.A.',
+      'fulano comércio ltda-me' => 'Fulano Comércio LTDA-ME',
+      'fulano s/a-me' => 'Fulano S/A-ME',
+      'fulano ltda-me epp' => 'Fulano LTDA-ME EPP',
+      'fulano ltda-me centro' => 'Fulano LTDA-Me Centro',
+      '-me' => '-Me',
       'diga-me seu nome' => 'Diga-Me Seu Nome',
       'rua xv de novembro' => 'Rua XV de Novembro',
       "santo antônio d'oeste - mt" => "Santo Antônio d'Oeste - MT",

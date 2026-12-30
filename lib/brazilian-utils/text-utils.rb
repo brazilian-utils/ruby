@@ -60,6 +60,7 @@ module BrazilianUtils
     #   capitalize("fulano de tal")     #=> "Fulano de Tal"
     #   capitalize("JOAQUIM JOSÉ")      #=> "Joaquim José"
     #   capitalize("padaria do zé ltda me") #=> "Padaria do Zé LTDA ME"
+    #   capitalize("fulano comércio ltda-me") #=> "Fulano Comércio LTDA-ME"
     #   capitalize("santo antônio d'oeste - mt") #=> "Santo Antônio d'Oeste - MT"
     def self.capitalize(value, options = {})
       return '' unless value.is_a?(String)
@@ -163,11 +164,13 @@ module BrazilianUtils
       APOSTROPHE.match?(tokens[index + 1].to_s) && WORD.match?(tokens[index + 2].to_s)
     end
 
-    # Whether an "ME" is the company size rather than the pronoun.
+    # Whether an "ME" is the company size rather than the pronoun, which a hyphen
+    # or an apostrophe attaches to a word that is not a designation, as in
+    # "diga-me" and unlike "LTDA-ME".
     #
     # @private
     def self.company_size?(output, joined, following, upper)
-      return false if output.last&.match?(/\A[-'’‘]\z/)
+      return false if output.last&.match?(/\A[-'’‘]\z/) && !COMPANY_DESIGNATIONS.include?(output[-2].to_s.upcase)
       return true if following.empty?
 
       joined && COMPANY_DESIGNATIONS.include?(following.upcase) && upper.include?(following.upcase)

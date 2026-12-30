@@ -144,7 +144,8 @@ retired codes comes in the order of the codes.
 With `tax: 'icms'`, a CST may come without the digit of the origin. The `tax` is in
 lower case: any other value reads every table. The council is
 one of `OAB`, `CRM`, `CRO`, `CRP` and `CRC`, in capitals. Municipalities with the
-same name are sorted by state.
+same name are sorted by state. The municipality 2104552 has the name the IBGE gives
+it today; `get_code_by_name` no longer finds it by the old one.
 
 | Call | 0.2.0 | Now |
 | --- | --- | --- |
@@ -152,6 +153,7 @@ same name are sorted by state.
 | `CSTUtils.is_valid('07', tax: 'IPI')` | `false` | `true` |
 | `BankUtils.get_by_ispb('60.701.190*')` | `nil` | `{:code=>"341", :ispb=>"60701190", :name=>"ITAÚ UNIBANCO S.A."}` |
 | `MunicipalityUtils.get_by_code(-3550308)` | `{:code=>"3550308", :name=>"São Paulo", :stateCode=>"SP"}` | `nil` |
+| `MunicipalityUtils.get_by_code('2104552')[:name]` | `"Governador Edison Lobão"` | `"Ribeirãozinho do Maranhão"` |
 | `MunicipalityUtils.list('df')` | `[]` | `[{:code=>"5300108", :name=>"Brasília", :stateCode=>"DF"}]` |
 | `RegistroProfissionalUtils.is_valid(value: '123456/SP', council: 'oab')` | `true` | `false` |
 
@@ -262,6 +264,7 @@ upper case. `WORD_OR_SEPARATOR_REGEX` was removed.
 | Call | 0.2.0 | Now |
 | --- | --- | --- |
 | `TextUtils.capitalize('padaria do zé ltda me')` | `"Padaria do Zé LTDA Me"` | `"Padaria do Zé LTDA ME"` |
+| `TextUtils.capitalize('fulano comércio ltda-me')` | `"Fulano Comércio LTDA-Me"` | `"Fulano Comércio LTDA-ME"` |
 | `TextUtils.capitalize('rua xv de novembro')` | `"Rua Xv de Novembro"` | `"Rua XV de Novembro"` |
 | `TextUtils.capitalize('santana/rs')` | `"Santana/Rs"` | `"Santana/RS"` |
 | `TextUtils.capitalize("santo antônio d'oeste - mt")` | `"Santo Antônio D'Oeste - Mt"` | `"Santo Antônio d'Oeste - MT"` |
@@ -272,7 +275,8 @@ upper case. `WORD_OR_SEPARATOR_REGEX` was removed.
 They always give a string, never `nil`: `''` for what is not a number. When
 formatting, a string with no digits and `nil` are 0. The sign comes before the `R$`, and the rounding is
 done in decimal, half up. The limit of the amount written out is
-999.999.999.999.999 reais.
+999.999.999.999.999 reais. Punctuation after the last digits is not
+a decimal separator.
 
 | Call | 0.2.0 | Now |
 | --- | --- | --- |
@@ -281,6 +285,8 @@ done in decimal, half up. The limit of the amount written out is
 | `CurrencyUtils.format_currency(-1234.56, symbol: true)` | `"R$ -1.234,56"` | `"-R$ 1.234,56"` |
 | `CurrencyUtils.format_currency(Float::NAN)` | `nil` | `""` |
 | `CurrencyUtils.format_currency(1.005)` | `"1,00"` | `"1,01"` |
+| `CurrencyUtils.parse_currency('1234.')` | `12.34` | `1234.0` |
+| `CurrencyUtils.format_currency('R$ 1.234,56.')` | `"123.456,00"` | `"1.234,56"` |
 | `CurrencyUtils.convert_real_to_text(nil)` | `nil` | `""` |
 | `CurrencyUtils.convert_real_to_text(1_000_000_000_000_000)` | `"um quadrilhão de reais"` | `""` |
 
