@@ -78,4 +78,23 @@ RSpec.describe BrazilianUtils::CBOUtils do
       expect(described_class.parse('212405999')).to eq('212405')
     end
   end
+
+  describe '.format' do
+    it 'masks a code' do
+      expect(described_class.format('212405')).to eq('2124-05')
+      expect(described_class.format('10105', pad: true)).to eq('0101-05')
+    end
+  end
+
+  describe 'the 2025 table' do
+    it 'has the codes added to the CBO and keeps the ones it had' do
+      codes = JSON.parse(File.read(File.expand_path('../lib/brazilian-utils/data/cbo.json', __dir__), encoding: 'UTF-8'))
+      expect(codes.length).to be > 2700
+      expect(described_class.is_valid('2124-05')).to be true
+    end
+  end
+
+  it 'ignores options that are not a Hash' do
+    expect(described_class.format('212405', nil)).to eq('2124-05')
+  end
 end

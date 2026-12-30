@@ -80,4 +80,15 @@ RSpec.describe BrazilianUtils::CFOPUtils do
       expect(described_class.parse('5102999')).to eq('5102')
     end
   end
+
+  describe '.format' do
+    it 'masks a code' do
+      expect(described_class.format('5102')).to eq('5.102')
+      expect(described_class.format(5102)).to eq('5.102')
+    end
+  end
+
+  it 'ignores options that are not a Hash' do
+    expect(described_class.format('5102', nil)).to eq('5.102')
+  end
 end

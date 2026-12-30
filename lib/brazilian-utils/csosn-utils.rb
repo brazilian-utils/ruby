@@ -8,7 +8,7 @@ module BrazilianUtils
 
     # @private
     def self.load_data
-      @data ||= JSON.parse(File.read(DATA_FILE))
+      @data ||= JSON.parse(File.read(DATA_FILE, encoding: 'UTF-8'))
     end
 
     private_class_method :load_data
@@ -18,7 +18,7 @@ module BrazilianUtils
     # A CSOSN has no printed grouping/mask, so a value with any separator
     # is rejected.
     #
-    # @param value [String, Integer]
+    # @param value [String, Numeric]
     # @return [Boolean]
     def self.is_valid(value)
       return false if value.nil?
@@ -35,21 +35,21 @@ module BrazilianUtils
 
     # Looks up the description of a CSOSN code.
     #
-    # @param value [String, Integer]
+    # @param value [String, Numeric]
     # @return [String, nil]
     def self.get_description(value)
       return nil if value.nil?
 
       str = value.to_s.strip
       row = load_data.find { |r| r['code'] == str }
-      row && row['description']
+      row && row['description'].dup
     end
 
     # Returns all 10 official CSOSN entries.
     #
     # @return [Array<Hash>]
     def self.list
-      load_data.map { |row| { code: row['code'], description: row['description'] } }
+      load_data.map { |row| { code: row['code'].dup, description: row['description'].dup } }
     end
   end
 end

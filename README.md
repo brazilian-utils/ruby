@@ -44,6 +44,11 @@ Utilitários para trabalhar com formatos de dados brasileiros:
 - **NCM** - Validação e formatação da Nomenclatura Comum do Mercosul
 - **CSOSN** - Validação de código de situação da operação no Simples Nacional
 - **CST** - Validação de Código de Situação Tributária (ICMS/IPI/PIS-COFINS)
+- **CEST** - Validação, formatação e consulta do Código Especificador da Substituição Tributária
+- **NBS** - Validação, formatação e consulta da Nomenclatura Brasileira de Serviços
+- **Lista de Serviços (LC 116/2003)** - Validação e consulta de subitens
+- **CST-IBS/CBS e cClassTrib** - Validação e consulta dos códigos da Reforma Tributária
+- **SUFRAMA** - Validação, formatação e geração da Inscrição SUFRAMA
 - **Placas de Veículos** - Validação e conversão (antigo/Mercosul)
 - **VIN/Chassi** - Validação de número de chassi (VIN)
 - **Telefone** - Validação e formatação (móvel/fixo)
@@ -209,6 +214,25 @@ require 'brazilian-utils/cst-utils'
 BrazilianUtils::CSTUtils.is_valid('110')  # => true (ICMS)
 BrazilianUtils::CSTUtils.is_valid('07', tax: 'pis')  # => true
 
+# CEST, NBS e Lista de Serviços (LC 116/2003)
+require 'brazilian-utils/cest-utils'
+BrazilianUtils::CESTUtils.format('0100100')  # => "01.001.00"
+BrazilianUtils::CESTUtils.get('01.001.00')[:segment]  # => "Autopeças"
+require 'brazilian-utils/nbs-utils'
+BrazilianUtils::NBSUtils.is_valid('1.0101.11.00')  # => true
+require 'brazilian-utils/service-item-utils'
+BrazilianUtils::ServiceItemUtils.get('0102')  # => {code: "1.02", description: "Programação."}
+
+# CST-IBS/CBS, cClassTrib
+require 'brazilian-utils/cst-ibs-cbs-utils'
+BrazilianUtils::CSTIBSCBSUtils.get('000')  # => {code: "000", description: "Tributação integral"}
+require 'brazilian-utils/class-trib-utils'
+BrazilianUtils::ClassTribUtils.is_valid('200001', cst: '200')  # => true
+
+# SUFRAMA
+require 'brazilian-utils/suframa-utils'
+BrazilianUtils::SUFRAMAUtils.is_valid('10.1234.015')  # => true
+
 # Placa de Veículo
 require 'brazilian-utils/license-plate-utils'
 BrazilianUtils::LicensePlateUtils.is_valid('ABC1234')  # => true
@@ -297,6 +321,12 @@ Para exemplos completos de cada utilitário, consulte a pasta [`examples/`](exam
 - [`NCMUtils`](lib/brazilian-utils/ncm-utils.rb) - NCM
 - [`CSOSNUtils`](lib/brazilian-utils/csosn-utils.rb) - CSOSN
 - [`CSTUtils`](lib/brazilian-utils/cst-utils.rb) - CST (ICMS/IPI/PIS-COFINS)
+- [`CESTUtils`](lib/brazilian-utils/cest-utils.rb) - CEST
+- [`NBSUtils`](lib/brazilian-utils/nbs-utils.rb) - NBS
+- [`ServiceItemUtils`](lib/brazilian-utils/service-item-utils.rb) - Lista de serviços (LC 116/2003)
+- [`CSTIBSCBSUtils`](lib/brazilian-utils/cst-ibs-cbs-utils.rb) - CST-IBS/CBS
+- [`ClassTribUtils`](lib/brazilian-utils/class-trib-utils.rb) - cClassTrib
+- [`SUFRAMAUtils`](lib/brazilian-utils/suframa-utils.rb) - Inscrição SUFRAMA
 - [`CEIUtils`](lib/brazilian-utils/cei-utils.rb) - CEI
 - [`CNOUtils`](lib/brazilian-utils/cno-utils.rb) - CNO
 - [`CNSUtils`](lib/brazilian-utils/cns-utils.rb) - Cartão Nacional de Saúde
@@ -350,6 +380,11 @@ Utilities for working with Brazilian data formats:
 - **NCM** - Mercosul Common Nomenclature validation and formatting
 - **CSOSN** - Simples Nacional tax situation code validation
 - **CST** - Tax Situation Code validation (ICMS/IPI/PIS-COFINS)
+- **CEST** - Tax Substitution Specifier Code validation, formatting, and lookup
+- **NBS** - Brazilian Nomenclature of Services validation, formatting, and lookup
+- **Service List (LC 116/2003)** - Subitem validation and lookup
+- **CST-IBS/CBS and cClassTrib** - Tax Reform code validation and lookup
+- **SUFRAMA** - SUFRAMA registration validation, formatting, and generation
 - **License Plate** - Vehicle plate validation and format conversion (old/Mercosul)
 - **VIN/Chassis** - Vehicle identification number (VIN) validation
 - **Phone** - Mobile and landline validation and formatting
@@ -515,6 +550,25 @@ require 'brazilian-utils/cst-utils'
 BrazilianUtils::CSTUtils.is_valid('110')  # => true (ICMS)
 BrazilianUtils::CSTUtils.is_valid('07', tax: 'pis')  # => true
 
+# CEST, NBS and Service List (LC 116/2003)
+require 'brazilian-utils/cest-utils'
+BrazilianUtils::CESTUtils.format('0100100')  # => "01.001.00"
+BrazilianUtils::CESTUtils.get('01.001.00')[:segment]  # => "Autopeças"
+require 'brazilian-utils/nbs-utils'
+BrazilianUtils::NBSUtils.is_valid('1.0101.11.00')  # => true
+require 'brazilian-utils/service-item-utils'
+BrazilianUtils::ServiceItemUtils.get('0102')  # => {code: "1.02", description: "Programação."}
+
+# CST-IBS/CBS, cClassTrib
+require 'brazilian-utils/cst-ibs-cbs-utils'
+BrazilianUtils::CSTIBSCBSUtils.get('000')  # => {code: "000", description: "Tributação integral"}
+require 'brazilian-utils/class-trib-utils'
+BrazilianUtils::ClassTribUtils.is_valid('200001', cst: '200')  # => true
+
+# SUFRAMA
+require 'brazilian-utils/suframa-utils'
+BrazilianUtils::SUFRAMAUtils.is_valid('10.1234.015')  # => true
+
 # License Plate
 require 'brazilian-utils/license-plate-utils'
 BrazilianUtils::LicensePlateUtils.is_valid('ABC1234')  # => true
@@ -603,6 +657,12 @@ For detailed examples of each utility, check the [`examples/`](examples/) folder
 - [`NCMUtils`](lib/brazilian-utils/ncm-utils.rb) - NCM
 - [`CSOSNUtils`](lib/brazilian-utils/csosn-utils.rb) - CSOSN
 - [`CSTUtils`](lib/brazilian-utils/cst-utils.rb) - CST (ICMS/IPI/PIS-COFINS)
+- [`CESTUtils`](lib/brazilian-utils/cest-utils.rb) - CEST
+- [`NBSUtils`](lib/brazilian-utils/nbs-utils.rb) - NBS
+- [`ServiceItemUtils`](lib/brazilian-utils/service-item-utils.rb) - Service list (LC 116/2003)
+- [`CSTIBSCBSUtils`](lib/brazilian-utils/cst-ibs-cbs-utils.rb) - CST-IBS/CBS
+- [`ClassTribUtils`](lib/brazilian-utils/class-trib-utils.rb) - cClassTrib
+- [`SUFRAMAUtils`](lib/brazilian-utils/suframa-utils.rb) - SUFRAMA registration
 - [`CEIUtils`](lib/brazilian-utils/cei-utils.rb) - CEI
 - [`CNOUtils`](lib/brazilian-utils/cno-utils.rb) - CNO
 - [`CNSUtils`](lib/brazilian-utils/cns-utils.rb) - National Health Card
@@ -633,6 +693,35 @@ bundle exec rspec
 # Run specific test
 bundle exec rspec spec/cpf_utils_spec.rb
 ```
+
+### Datasets
+
+The scripts in `scripts/data` generate the files of `lib/brazilian-utils/data` from their official sources. They only use the standard library, and are not part of the gem.
+
+```bash
+# Every file that has a script
+bundle exec rake data
+
+# One of them
+bundle exec rake data:cest
+
+# From a file downloaded by hand
+SOURCE=~/Downloads/NBSa_2-0.csv bundle exec rake data:nbs
+```
+
+A script checks what it downloads and changes nothing when the source is broken or has not changed. The tables older than their scripts (the CBO, for example) only receive new entries: the existing ones stay as they are, and the differences are printed. To take the official version of an entry, delete it from the file and run the script again.
+
+The CONFAZ refuses connections from GitHub Actions: run `data:cest` from another network, or download the page by hand.
+
+The files out of this table are updated by hand.
+
+| Task | File | Source |
+| --- | --- | --- |
+| `data:cbo` | `cbo.json` | [CBO 2002, Ministério do Trabalho](https://cbo.mte.gov.br/cbosite/pages/downloads.jsf), a copy in `scripts/data` because the site asks for a reCAPTCHA |
+| `data:cest` | `cest.json` | [Convênio ICMS 142/18, CONFAZ](https://www.confaz.fazenda.gov.br/legislacao/convenios/2018/CV142_18) |
+| `data:ibs_cbs` | `cst_ibs_cbs.json`, `class_trib.json` | [Tabela de cClassTrib, Portal da NF-e](https://www.nfe.fazenda.gov.br/portal/listaConteudo.aspx?tipoConteudo=/NJarYc9nus=) |
+| `data:nbs` | `nbs.json` | [NBS 2.0, MDIC](https://www.gov.br/mdic/pt-br/images/REPOSITORIO/scs/decos/NBS/NBSa_2-0.csv) |
+| `data:service_items` | `service_items.json` | [Anexo B da NFS-e, Portal da NFS-e](https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual) |
 
 ## 📖 API Reference
 

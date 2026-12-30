@@ -13,7 +13,7 @@ Gem::Specification.new do |spec|
   spec.homepage      = "https://github.com/brazilian-utils/ruby"
   spec.license       = "MIT"
 
-  spec.files         = `git ls-files -z`.split("\x0").reject { |f| f.match(%r{^(api-contract|test|spec|features)/}) || f.match(%r{\.gemspec$}) }
+  spec.files         = `git ls-files -z`.split("\x0").reject { |f| f.match(%r{^(api-contract|scripts|test|spec|features)/}) || f.match(%r{\.gemspec$}) }
   spec.require_paths = ["lib"]
 
   # bigdecimal stopped being a default gem in Ruby 3.4; currency-utils.rb
