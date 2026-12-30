@@ -28,9 +28,12 @@ RSpec.describe 'the tables of the gem' do
     'LegalNatureUtils.get' => -> { BrazilianUtils::LegalNatureUtils.get('3042') },
     'LegalNatureUtils.list' => -> { BrazilianUtils::LegalNatureUtils.list(include_retired: true) },
     'LegalProcessUtils.get_info' => -> { BrazilianUtils::LegalProcessUtils.get_info('0002080-25.2012.5.15.0049') },
+    'MunicipalityUtils.get_code_by_name' => -> { BrazilianUtils::MunicipalityUtils.get_code_by_name(municipalityName: 'Santos', stateCode: 'SP') },
     'MunicipalityUtils.get_by_code' => -> { BrazilianUtils::MunicipalityUtils.get_by_code('3550308') },
     'NBSUtils.get' => -> { BrazilianUtils::NBSUtils.get('101011100') },
     'ServiceItemUtils.get' => -> { BrazilianUtils::ServiceItemUtils.get('0102') },
+    'StateUtils.get_capital' => -> { BrazilianUtils::StateUtils.get_capital('SP') },
+    'StateUtils.get_regions' => -> { BrazilianUtils::StateUtils.get_regions },
     'StateUtils.get_timezone' => -> { BrazilianUtils::StateUtils.get_timezone('SP') },
     'StateUtils.list' => -> { BrazilianUtils::StateUtils.list }
   }.each do |name, call|

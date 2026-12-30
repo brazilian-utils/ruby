@@ -69,4 +69,16 @@ RSpec.describe BrazilianUtils::AreaCodeUtils do
       expect(described_class.list_by_state('')).to eq([])
     end
   end
+
+  describe '.get_by_municipality_code' do
+    it 'returns the DDD of a municipality' do
+      expect(described_class.get_by_municipality_code('3550308')).to eq(11)
+      expect(described_class.get_by_municipality_code(5_300_108)).to eq(61)
+    end
+
+    it 'returns nil for an unknown municipality' do
+      expect(described_class.get_by_municipality_code('0000000')).to be_nil
+      expect(described_class.get_by_municipality_code(nil)).to be_nil
+    end
+  end
 end

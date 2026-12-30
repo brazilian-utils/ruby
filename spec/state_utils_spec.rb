@@ -160,4 +160,18 @@ RSpec.describe BrazilianUtils::StateUtils do
       )
     end
   end
+
+  describe '.get_capital' do
+    it 'returns the capital of a state' do
+      expect(described_class.get_capital('SP')).to eq(code: '3550308', name: 'São Paulo', stateCode: 'SP')
+      expect(described_class.get_capital('XX')).to be_nil
+    end
+  end
+
+  describe '.get_regions and .list_by_region' do
+    it 'list the 5 regions and their states' do
+      expect(described_class.get_regions.length).to eq(5)
+      expect(described_class.list_by_region('S').map { |state| state[:code] }).to contain_exactly('PR', 'RS', 'SC')
+    end
+  end
 end
