@@ -73,7 +73,7 @@ module BrazilianUtils
       state_code = params[:stateCode] || params['stateCode']
       return nil unless name.is_a?(String) && state_code.is_a?(String)
 
-      code_index[[state_code.strip.upcase, normalize_name(name)]]
+      code_index[[state_code.strip.upcase, normalize_name(name)]]&.dup
     end
 
     # Lists the municipalities of an area code (DDD), by state and name.

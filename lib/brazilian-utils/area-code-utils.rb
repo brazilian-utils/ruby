@@ -75,7 +75,7 @@ module BrazilianUtils
 
     # @private
     def self.municipality_area_codes
-      @municipality_area_codes ||= JSON.parse(File.read(MUNICIPALITIES_FILE))
+      @municipality_area_codes ||= JSON.parse(File.read(MUNICIPALITIES_FILE, encoding: 'UTF-8'))
     end
 
     private_class_method :municipality_area_codes

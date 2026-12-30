@@ -157,14 +157,14 @@ module BrazilianUtils
 
       uf = state_code.strip.upcase
       name, code = CAPITALS[uf]
-      code && { code: code, name: name, stateCode: uf }
+      code && { code: code.dup, name: name.dup, stateCode: uf }
     end
 
     # Lists the 5 regions of Brazil, in the order of their IBGE code.
     #
     # @return [Array<Hash>] `[{ code:, name:, ibgeCode: }]`
     def self.get_regions
-      REGIONS.map(&:dup)
+      REGIONS.map { |region| region.transform_values(&:dup) }
     end
 
     # Lists the states of a region, sorted by name.
