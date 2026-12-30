@@ -25,8 +25,8 @@ module BrazilianUtils
   end
 
   module DateUtils
-    DATE_REGEX = /^\d{2}\/\d{2}\/\d{4}$/.freeze
-    ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/.freeze
+    DATE_REGEX = /\A\d{2}\/\d{2}\/\d{4}\Z/.freeze
+    ISO_DATE_REGEX = /\A\d{4}-\d{2}-\d{2}\Z/.freeze
 
     MIN_YEAR = 1900
     MAX_YEAR = 2099
@@ -87,7 +87,7 @@ module BrazilianUtils
     HOLIDAYS_PATH = File.join(__dir__, 'data', 'holidays.json')
     private_constant :HOLIDAYS_PATH
 
-    ELECTION_NAME = 'Eleições (primeiro turno)'
+    ELECTION_NAME = 'Eleições (primeiro turno)'.freeze
     WEEKDAY_NAMES = %w[domingo segunda-feira terça-feira quarta-feira quinta-feira sexta-feira sábado].freeze
     private_constant :ELECTION_NAME, :WEEKDAY_NAMES
 
@@ -239,12 +239,12 @@ module BrazilianUtils
       holidays = []
 
       NATIONAL_HOLIDAYS.each do |(month, day), name|
-        holidays << { name: name, date: Date.new(year, month, day), type: :national }
+        holidays << { name: name.dup, date: Date.new(year, month, day), type: :national }
       end
 
       if year >= NATIONAL_CONSCIENCIA_NEGRA_EFFECTIVE_YEAR
         holidays << {
-          name: NATIONAL_CONSCIENCIA_NEGRA_NAME,
+          name: NATIONAL_CONSCIENCIA_NEGRA_NAME.dup,
           date: Date.new(year, *NATIONAL_CONSCIENCIA_NEGRA_MONTH_DAY),
           type: :national
         }
@@ -556,7 +556,7 @@ module BrazilianUtils
 
     # @private
     def self.holiday_table
-      @holiday_table ||= JSON.parse(File.read(HOLIDAYS_PATH, encoding: 'UTF-8'))
+      @holiday_table ||= JSON.parse(File.read(HOLIDAYS_PATH, encoding: 'UTF-8'), freeze: true)
     end
 
     # Reads an option by its Symbol or String key.
@@ -658,24 +658,33 @@ module BrazilianUtils
 
     # @private
     def self.listed_holiday?(params)
-      date = coerce_date(option(params, :targetDate))
+      date = coerce_date(option(params, :targetDate) || option(params, :date))
       return false unless date
 
       state = params.select { |key, _| key.to_s == 'stateCode' }
       holidays_in_force(state.merge(year: date.year)).any? { |holiday| holiday[:date] == date }
     end
 
-    # Reads the options that pick the holidays in force; nil when none was
-    # given.
+    # The `:state`/`:uf` option, where an unknown state is ignored.
+    #
+    # @private
+    def self.legacy_state(options)
+      uf = (option(options, :state) || option(options, :uf)).to_s.upcase
+      uf if VALID_UFS.include?(uf)
+    end
+
+    # Reads the options that pick the holidays in force, together with the
+    # older `:state`, `:uf` and `:optional`; nil when none was given.
     #
     # @private
     def self.business_day_rules(options)
       return nil unless options.is_a?(Hash)
       return nil unless %w[stateCode includeOptional includeSaturday].any? { |key| options.key?(key) || options.key?(key.to_sym) }
 
+      state = read_state_code(options)
       {
-        state: read_state_code(options),
-        optional: option(options, :includeOptional, true),
+        state: state.nil? ? legacy_state(options) : state,
+        optional: option(options, :includeOptional, option(options, :optional, true)),
         saturday: option(options, :includeSaturday, false)
       }
     end
@@ -693,6 +702,6 @@ module BrazilianUtils
 
     private_class_method :holiday_table, :option, :read_state_code, :unknown_state?, :whole_number, :holidays_in_force,
                          :moveable_holidays, :in_force, :resolve_date, :first_sunday, :listed_holiday?,
-                         :business_day_rules, :business_day_under_rules?
+                         :legacy_state, :business_day_rules, :business_day_under_rules?
   end
 end

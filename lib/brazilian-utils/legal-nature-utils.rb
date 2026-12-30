@@ -24,7 +24,7 @@ module BrazilianUtils
     def self.load_data
       return @data if @data
 
-      raw = JSON.parse(File.read(DATA_FILE))
+      raw = JSON.parse(File.read(DATA_FILE, encoding: 'UTF-8'))
       in_force = {}
       raw['inForce'].each { |row| in_force[row['code']] = row }
       retired = {}
@@ -54,12 +54,12 @@ module BrazilianUtils
     # @private
     def self.entry_to_hash(row)
       entry = {
-        code: row['code'],
-        description: row['description'],
-        category: { code: row['category']['code'], description: row['category']['description'] },
+        code: row['code'].dup,
+        description: row['description'].dup,
+        category: { code: row['category']['code'].dup, description: row['category']['description'].dup },
         legacy: row['legacy']
       }
-      entry[:currentCode] = row['currentCode'] if row['legacy']
+      entry[:currentCode] = row['currentCode'].dup if row['legacy']
       entry
     end
 
@@ -111,7 +111,7 @@ module BrazilianUtils
 
       data = load_data
       row = data[:in_force][normalized] || data[:retired][normalized]
-      row && row['description']
+      row && row['description'].dup
     end
 
     # Looks a legal nature code up in the IBGE/CONCLA Natureza Jurídica 2021
@@ -174,10 +174,10 @@ module BrazilianUtils
       include_retired = include_retired?(params)
       data = load_data
       result = {}
-      data[:in_force].each { |code, row| result[code] = row['description'] }
+      data[:in_force].each { |code, row| result[code] = row['description'].dup }
       return result unless include_retired
 
-      data[:retired].each { |code, row| result[code] = row['description'] }
+      data[:retired].each { |code, row| result[code] = row['description'].dup }
       result.sort.to_h
     end
 

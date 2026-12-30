@@ -9,7 +9,7 @@ module BrazilianUtils
 
     # @private
     def self.load_data
-      @data ||= JSON.parse(File.read(DATA_FILE))
+      @data ||= JSON.parse(File.read(DATA_FILE, encoding: 'UTF-8'))
     end
 
     private_class_method :load_data
@@ -18,11 +18,11 @@ module BrazilianUtils
     def self.to_symbolized(row)
       {
         areaCode: row['areaCode'],
-        stateCode: row['stateCode'],
-        stateName: row['stateName'],
-        regionCode: row['regionCode'],
-        regionName: row['regionName'],
-        stateCodes: row['stateCodes']
+        stateCode: row['stateCode'].dup,
+        stateName: row['stateName'].dup,
+        regionCode: row['regionCode'].dup,
+        regionName: row['regionName'].dup,
+        stateCodes: row['stateCodes'].map(&:dup)
       }
     end
 
@@ -75,7 +75,7 @@ module BrazilianUtils
 
     # @private
     def self.municipality_area_codes
-      @municipality_area_codes ||= JSON.parse(File.read(MUNICIPALITIES_FILE))
+      @municipality_area_codes ||= JSON.parse(File.read(MUNICIPALITIES_FILE, encoding: 'UTF-8'))
     end
 
     private_class_method :municipality_area_codes
