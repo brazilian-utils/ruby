@@ -104,4 +104,17 @@ RSpec.describe BrazilianUtils::IBANUtils do
       expect(described_class.parse('')).to eq('')
     end
   end
+
+  describe 'an alphanumeric ISPB' do
+    it 'is valid' do
+      expect(described_class.is_valid('BR10 12AB 34CD 0000 1093 2840 814P 2')).to be true
+      expect(described_class.get_info('BR1012AB34CD000010932840814P2')).to include(bankIspb: '12AB34CD')
+    end
+  end
+
+  describe 'an ISPB with a character out of A-Z and 0-9' do
+    it 'is not valid' do
+      expect(described_class.is_valid('BR1012ÀB34CD000010932840814P2')).to be false
+    end
+  end
 end

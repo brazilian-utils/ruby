@@ -79,4 +79,27 @@ RSpec.describe BrazilianUtils::PixKeyUtils do
       expect(described_class.is_valid('123.456.789-09', types: [])).to be false
     end
   end
+
+  describe 'keys in the forms the DICT takes' do
+    it 'reads an alphanumeric CNPJ' do
+      expect(described_class.get_info('12.abc.345/01de-35')).to eq(type: 'cnpj', value: '12ABC34501DE35')
+    end
+
+    it 'reads a mobile phone without the +' do
+      expect(described_class.get_info('11987654321')).to eq(type: 'phone', value: '+5511987654321')
+      expect(described_class.get_info('5511987654321')).to eq(type: 'phone', value: '+5511987654321')
+    end
+
+    it 'reads 11 digits as a CPF first' do
+      expect(described_class.get_info('12345678909')).to eq(type: 'cpf', value: '12345678909')
+    end
+  end
+
+  describe '.is_valid with accept' do
+    it 'is the same as types' do
+      expect(described_class.is_valid('123.456.789-09', accept: %w[cpf])).to be true
+      expect(described_class.is_valid('123.456.789-09', accept: %w[email])).to be false
+      expect(described_class.is_valid('123.456.789-09', nil)).to be true
+    end
+  end
 end

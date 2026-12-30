@@ -50,4 +50,27 @@ RSpec.describe BrazilianUtils::BankAccountUtils do
       expect(described_class.method(:valid?)).to eq(described_class.method(:is_valid))
     end
   end
+
+  describe 'the check digit rule of the bank' do
+    it 'accepts the digit the bank computes' do
+      [
+        %w[001 1584 00210169 6],
+        %w[033 0189 01017417 9],
+        %w[041 2664 358507670 6],
+        %w[104 0647 00188888888 7],
+        %w[237 1234 0238069 2],
+        %w[260 0001 5216125 0],
+        %w[341 2545 02366 1],
+        %w[399 0007 853838 6],
+        %w[745 0075 0007500465 8]
+      ].each do |bank_code, agency, account, digit|
+        params = { bankCode: bank_code, agency: agency, account: account, digit: digit }
+        expect(described_class.is_valid(params)).to be(true), params.inspect
+      end
+    end
+
+    it 'rejects any other digit' do
+      expect(described_class.is_valid(bankCode: '260', agency: '0001', account: '5216125', digit: '1')).to be false
+    end
+  end
 end

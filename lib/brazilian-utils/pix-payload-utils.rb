@@ -71,7 +71,9 @@ module BrazilianUtils
 
     # @private
     def self.validated_fields(value)
-      return nil unless value.is_a?(String) && !value.empty?
+      return nil unless value.is_a?(String)
+
+      value = value.strip
       return nil if value.length < 4
 
       crc_declared = value[-4..-1]
@@ -103,12 +105,25 @@ module BrazilianUtils
       return nil if key_entry.nil? == url_entry.nil?
 
       amount = by_id['54']&.first
-      return nil if amount && !(amount.to_f > 0)
+      return nil if amount && !(amount.to_f > 0) && !zero_amount_allowed?(amount, merchant_account)
 
-      { fields: fields, by_id: by_id, poi: poi, key_entry: key_entry, url_entry: url_entry }
+      { fields: fields, by_id: by_id, poi: poi, key_entry: key_entry, url_entry: url_entry,
+        merchant_account: merchant_account }
     end
 
     private_class_method :validated_fields
+
+    # A zero amount is fine when the location (`25`) or the withdrawal
+    # facilitator (`03`) tells what is to be paid.
+    #
+    # @private
+    def self.zero_amount_allowed?(amount, merchant_account)
+      amount.match?(/\A0+(?:\.0{0,2})?\z/) && merchant_account.any? do |id, value|
+        id == '25' || (id == '03' && value.match?(/\A\d{8}\z/))
+      end
+    end
+
+    private_class_method :zero_amount_allowed?
 
     # Validates a Pix BR Code payload (the key itself is not checked; use
     # `PixKeyUtils.is_valid`).
@@ -126,7 +141,10 @@ module BrazilianUtils
     # Parses a Pix BR Code payload into its fields.
     #
     # @param value [String]
-    # @return [Hash, nil] nil for anything {is_valid} rejects.
+    # @return [Hash, nil] nil for anything {is_valid} rejects. Beside the
+    #   merchant and the key or URL, it has the `description` and the
+    #   `withdrawalFacilitator` (the ISPB of a Pix Saque) when the payload
+    #   carries them.
     def self.get_info(value)
       parsed = validated_fields(value)
       return nil unless parsed
@@ -140,6 +158,10 @@ module BrazilianUtils
         merchantCity: by_id['60'].first,
         pointOfInitiation: point_of_initiation
       }
+
+      merchant_account = parsed[:merchant_account].to_h
+      info[:description] = merchant_account['02'] if merchant_account['02']
+      info[:withdrawalFacilitator] = merchant_account['03'] if merchant_account['03']
 
       if has_psp_location
         info[:url] = parsed[:url_entry][1]

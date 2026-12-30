@@ -8,6 +8,7 @@ module BrazilianUtils
   module PixKeyUtils
     UUID_REGEX = /\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/i.freeze
     EMAIL_REGEX = /\A[^\s@]+@[^\s@]+\.[^\s@]+\z/.freeze
+    CNPJ_REGEX = %r{\A[0-9A-Z]{2}[\s.\-/]*[0-9A-Z]{3}[\s.\-/]*[0-9A-Z]{3}[\s.\-/]*[0-9A-Z]{4}[\s.\-/]*\d{2}\z}i.freeze
     MAX_EMAIL_LENGTH = 77
 
     # Identifies a Pix key and normalizes it to the canonical form the
@@ -38,26 +39,30 @@ module BrazilianUtils
         return { type: 'phone', value: "+55#{digits}" }
       end
 
+      cnpj = str.upcase.gsub(%r{[\s.\-/]}, '')
+      return { type: 'cnpj', value: cnpj } if CNPJ_REGEX.match?(str) && CNPJUtils.valid?(cnpj, version: 2)
+
       digits = str.gsub(/\D/, '')
-      case digits.length
-      when 11
-        CPFUtils.valid?(digits) ? { type: 'cpf', value: digits } : nil
-      when 14
-        CNPJUtils.valid?(digits) ? { type: 'cnpj', value: digits } : nil
-      end
+      return { type: 'cpf', value: digits } if digits.length == 11 && CPFUtils.valid?(digits)
+      return { type: 'cnpj', value: digits } if digits.length == 14 && CNPJUtils.valid?(digits)
+
+      phone = read_phone(str)
+      phone && { type: 'phone', value: "+55#{phone}" }
     end
 
     # Checks whether a value is a valid Pix key.
     #
     # @param value [String]
-    # @param options [Hash] `:types` restricts the accepted key types
+    # @param options [Hash] `:types` (or `:accept`) restricts the accepted key types
     #   (`%w[cpf cnpj email phone evp]`); an empty list rejects everything.
     # @return [Boolean]
     def self.is_valid(value, options = {})
       info = get_info(value)
       return false unless info
 
-      types = options[:types] || options['types']
+      return true unless options.is_a?(Hash)
+
+      types = options[:types] || options['types'] || options[:accept] || options['accept']
       return true if types.nil?
 
       types.map(&:to_s).include?(info[:type])
@@ -66,5 +71,18 @@ module BrazilianUtils
     class << self
       alias valid? is_valid
     end
+
+    # Reads the 11 digits of a mobile phone written without the `+`, with or
+    # without the country code; nil for anything else.
+    #
+    # @private
+    def self.read_phone(str)
+      return nil unless str.match?(/\A[\d ().-]+\z/)
+
+      digits = str.gsub(/\D/, '').sub(/\A(?:00)?55(?=\d{11}\z)/, '')
+      digits if digits.length == 11 && PhoneUtils.is_valid_mobile(digits)
+    end
+
+    private_class_method :read_phone
   end
 end
