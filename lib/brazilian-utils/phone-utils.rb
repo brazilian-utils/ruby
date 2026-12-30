@@ -12,10 +12,10 @@ module BrazilianUtils
   # Landline numbers have 2, 3, 4, or 5 as the 3rd digit (after DDD).
   module PhoneUtils
     # Pattern for mobile phone numbers (11 digits: DDD + 9 + 8 digits)
-    MOBILE_PATTERN = /\A[1-9][1-9][9]\d{8}\Z/.freeze
+    MOBILE_PATTERN = /^[1-9][1-9][9]\d{8}$/.freeze
 
     # Pattern for landline phone numbers (10 digits: DDD + [2-5] + 7 digits)
-    LANDLINE_PATTERN = /\A[1-9][1-9][2-5]\d{7}\Z/.freeze
+    LANDLINE_PATTERN = /^[1-9][1-9][2-5]\d{7}$/.freeze
 
     # Pattern for international dialing code (+55 or 55)
     INTERNATIONAL_CODE_PATTERN = /\+?55/.freeze
