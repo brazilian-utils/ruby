@@ -108,7 +108,7 @@ module BrazilianUtils
     def self.is_valid(pis)
       return false unless pis.is_a?(String)
       return false unless pis.length == 11
-      return false unless pis.match?(/^\d+$/)
+      return false unless pis.match?(/\A\d+\z/)
       return false if pis.chars.uniq.length == 1 # e.g. "00000000000", "99999999999"
 
       pis[-1] == checksum(pis[0..9]).to_s
