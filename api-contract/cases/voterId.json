@@ -11,7 +11,7 @@
       "id": "voterId.format",
       "level": "core",
       "summary": "Formats a Brazilian voter ID for display.",
-      "description": "Formats a voter ID with the grouping `0000 0000 00 00`.\n\n- A voter ID has at most 12 digits (Resolução TSE nº 23.659/2021, art. 36), so the function drops the digits after the 12th and has no 13-digit grouping. 2.4.0 grouped a 13-digit SP/MG value as `0000 0000 0 00 00`.\n- The TSE drops the leading zeros of the sequential number when it issues the ID. By default a shorter value is formatted from the left, as a partial value. `options.pad` first left-pads it with zeros to 12 digits: `123450159` gives `0001 2345 01 59`.\n- `options.obfuscate` (default `false`) hides the first 3 digits and the 2 check digits with `*`: `***4 5678 01 **`. The UF code stays visible.\n- No authority publishes a masking rule for the voter ID. The rule is an analogy with the one the Leis de Diretrizes Orçamentárias set for publishing a CPF (\"ocultar os três primeiros dígitos e os dois dígitos verificadores\", Lei nº 12.309/2010, art. 87, § 5º, repeated up to the LDO 2026, Lei nº 15.321/2025, art. 163), not a published norm.\n- The mask hides by position. A voter ID given as a number has lost its leading zeros, so pass `pad` together with `obfuscate` for it.\n- A number is read only when it is a safe non-negative integer. A negative, fractional, non-finite or unsafe number gives an empty string (2.4.0 read the digits of any number).\n- Pending decision (findings §2 #2, #3): the reference (JS) formats only the characters an incomplete value has and returns an empty string for empty or invalid input. Other libraries return `null`.\n- A value with no digits (empty, or only letters and symbols) returns an empty string, even with `pad`.\n- `options.obfuscate` is applied after `pad`, and is read for truthiness like `pad`: a non-boolean such as `1` hides the digits too, and `0` does not. The two can be combined (`123450159` gives `***1 2345 01 **`).",
+      "description": "Formats a voter ID with the grouping `0000 0000 00 00`.\n\n- A voter ID has at most 12 digits (Resolução TSE nº 23.659/2021, art. 36), so the function drops the digits after the 12th and has no 13-digit grouping. 2.4.0 grouped a 13-digit SP/MG value as `0000 0000 0 00 00`.\n- The TSE drops the leading zeros of the sequential number when it issues the ID. By default a shorter value is formatted from the left, as a partial value. `options.pad` first left-pads it with zeros to 12 digits: `123450159` gives `0001 2345 01 59`.\n- `options.obfuscate` (default `false`) hides the first 3 digits and the 2 check digits with `*`: `***4 5678 01 **`. The UF code stays visible.\n- No authority publishes a masking rule for the voter ID. The rule is an analogy with the one the Leis de Diretrizes Orçamentárias set for publishing a CPF (\"ocultar os três primeiros dígitos e os dois dígitos verificadores\", Lei nº 12.309/2010, art. 87, § 5º, repeated up to the LDO 2026, Lei nº 15.321/2025, art. 163), not a published norm.\n- The mask hides by position. A voter ID given as a number has lost its leading zeros, so pass `pad` together with `obfuscate` for it.\n- A number is read only when it is a safe non-negative integer. A negative, fractional, non-finite or unsafe number gives an empty string (2.4.0 read the digits of any number).\n- It formats only the characters an incomplete value has and returns an empty string for empty or invalid input.\n- A value with no digits (empty, or only letters and symbols) returns an empty string, even with `pad`.\n- `options.obfuscate` is applied after `pad`, and is read for truthiness like `pad`: a non-boolean such as `1` hides the digits too, and `0` does not. The two can be combined (`123450159` gives `***1 2345 01 **`).",
       "params": [
         {
           "name": "value",
@@ -521,6 +521,16 @@
             "returns": "1234 5678 01 75"
           },
           "note": "JavaScript docs example"
+        },
+        {
+          "id": "voterId.format#decision-no-digits",
+          "args": [
+            "--"
+          ],
+          "expect": {
+            "returns": ""
+          },
+          "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: format of a value with nothing to format is an empty string, not null"
         }
       ]
     },
@@ -883,7 +893,7 @@
       "id": "voterId.isValid",
       "level": "core",
       "summary": "Checks whether a Brazilian voter ID is valid.",
-      "description": "Validates a voter ID: an 8-digit sequential number, a 2-digit UF code (`01` to `28`) and 2 modulus 11 check digits, at most 12 digits (Resolução TSE nº 23.659/2021, art. 36).\n\n- A 13-digit value is rejected. 2.4.0 accepted a 13-digit SP/MG form with a 9-digit sequential number.\n- The TSE drops the leading zeros of the sequential number when it issues the ID. A shorter value is left-padded with zeros to 12 digits before the check: `123450159` is checked as `000123450159`. At least one sequential digit is required, so the shortest accepted value has 5 digits. 2.4.0 rejected these shorter values.\n- No official source gives the weights of the check digits or the SP/MG rule that turns a remainder of 0 into 1. They follow community references.\n- Pending decision (findings §2 #1): the reference (JS) accepts whitespace, dots, hyphens and slashes around and between the groups, with a shortened sequential number grouped from the right (`123 4567 01 91`). Until 2.4.0 it accepted whitespace and dots only. Other libraries accept digits only.\n- Mask characters: whitespace, `.`, `-` and `/`, alone or in a run, around and between the `0000 0000 00 00` groups (the same ones `cpf.isValid` reads). Any other character, a letter in particular, makes the value invalid. A separator inside a group is rejected, except between the digits of a sequential number written without its leading zeros, grouped from the right (`123 4567 01 91`).\n- Only a string is read. Any other type returns `false`.",
+      "description": "Validates a voter ID: an 8-digit sequential number, a 2-digit UF code (`01` to `28`) and 2 modulus 11 check digits, at most 12 digits (Resolução TSE nº 23.659/2021, art. 36).\n\n- A 13-digit value is rejected. 2.4.0 accepted a 13-digit SP/MG form with a 9-digit sequential number.\n- The TSE drops the leading zeros of the sequential number when it issues the ID. A shorter value is left-padded with zeros to 12 digits before the check: `123450159` is checked as `000123450159`. At least one sequential digit is required, so the shortest accepted value has 5 digits. 2.4.0 rejected these shorter values.\n- No official source gives the weights of the check digits or the SP/MG rule that turns a remainder of 0 into 1. They follow community references.\n- It accepts whitespace, dots, hyphens and slashes around and between the groups, with a shortened sequential number grouped from the right (`123 4567 01 91`). Until 2.4.0 it accepted whitespace and dots only.\n- Mask characters: whitespace, `.`, `-` and `/`, alone or in a run, around and between the `0000 0000 00 00` groups (the same ones `cpf.isValid` reads). Any other character, a letter in particular, makes the value invalid. A separator inside a group is rejected, except between the digits of a sequential number written without its leading zeros, grouped from the right (`123 4567 01 91`).\n- Only a string is read. Any other type returns `false`.",
       "params": [
         {
           "name": "value",
@@ -1411,6 +1421,16 @@
             "returns": false
           },
           "note": "parentheses are not mask characters"
+        },
+        {
+          "id": "voterId.isValid#decision-masked",
+          "args": [
+            "1590 5961 28 52"
+          ],
+          "expect": {
+            "returns": true
+          },
+          "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: isValid accepts masked input"
         }
       ]
     },

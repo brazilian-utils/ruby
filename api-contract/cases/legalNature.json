@@ -503,6 +503,7 @@
       "id": "legalNature.getDescription",
       "level": "core",
       "summary": "Returns the description of a legal nature code.",
+      "description": "Returns the description of a legal nature code, or `null` for a code that is not in the table.",
       "params": [
         {
           "name": "code",
@@ -530,6 +531,16 @@
             "returns": "Sociedade Simples Limitada"
           },
           "note": "consensus of 4 libs (go, python, ruby, rust)"
+        },
+        {
+          "id": "legalNature.getDescription#decision-unknown-code",
+          "args": [
+            "0000"
+          ],
+          "expect": {
+            "returns": null
+          },
+          "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: an unknown code gives null (legalNature.get, the lookup JS has, does)"
         }
       ]
     },

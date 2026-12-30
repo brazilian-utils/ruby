@@ -11,7 +11,7 @@
       "id": "cpf.format",
       "level": "core",
       "summary": "Formats a CPF as `000.000.000-00`.",
-      "description": "Formats a CPF as `000.000.000-00`.\n\n- `options.pad` left-pads the value with zeros to 11 digits first.\n- `options.obfuscate` hides the first 3 digits and the 2 check digits with `*`, after padding. This is the rule the Leis de Diretrizes Orçamentárias set for publishing a CPF (Lei nº 14.194/2021, art. 149, and Lei nº 15.321/2025, art. 163).\n- A number is read only when it is a safe non-negative integer. A negative, fractional, non-finite or unsafe number returns an empty string. 2.4.0 read the digits of any number (`-12345678909` gave `123.456.789-09`).\n- A value with no digits (empty, or only letters and symbols) returns an empty string even with `options.pad`. Until 2.4.0 `pad` returned the full zero mask (`000.000.000-00`).\n- Digits beyond the 11th are dropped. A value that is not a string or a number (`null`, `undefined`, an object) returns an empty string.\n- A number loses its leading zeros, so pass a string, or use `options.pad`, for a CPF that starts with `0`.\n- Pending decision (findings §2 #2, #3): the reference (JS) formats only the characters an incomplete value has and returns an empty string for empty or invalid input. Other libraries return `null`.",
+      "description": "Formats a CPF as `000.000.000-00`.\n\n- `options.pad` left-pads the value with zeros to 11 digits first.\n- `options.obfuscate` hides the first 3 digits and the 2 check digits with `*`, after padding. This is the rule the Leis de Diretrizes Orçamentárias set for publishing a CPF (Lei nº 14.194/2021, art. 149, and Lei nº 15.321/2025, art. 163).\n- A number is read only when it is a safe non-negative integer. A negative, fractional, non-finite or unsafe number returns an empty string. 2.4.0 read the digits of any number (`-12345678909` gave `123.456.789-09`).\n- A value with no digits (empty, or only letters and symbols) returns an empty string even with `options.pad`. Until 2.4.0 `pad` returned the full zero mask (`000.000.000-00`).\n- Digits beyond the 11th are dropped. A value that is not a string or a number (`null`, `undefined`, an object) returns an empty string.\n- A number loses its leading zeros, so pass a string, or use `options.pad`, for a CPF that starts with `0`.\n- It formats only the characters an incomplete value has and returns an empty string for empty or invalid input.",
       "params": [
         {
           "name": "value",
@@ -819,6 +819,26 @@
             "returns": "***.456.789-**"
           },
           "note": "JavaScript docs example"
+        },
+        {
+          "id": "cpf.format#decision-incomplete",
+          "args": [
+            "1234"
+          ],
+          "expect": {
+            "returns": "123.4"
+          },
+          "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: format goes as far as the value does"
+        },
+        {
+          "id": "cpf.format#decision-no-digits",
+          "args": [
+            "--"
+          ],
+          "expect": {
+            "returns": ""
+          },
+          "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: format of a value with nothing to format is an empty string, not null"
         }
       ]
     },
@@ -1248,7 +1268,7 @@
       "id": "cpf.isValid",
       "level": "core",
       "summary": "Checks whether a CPF is valid.",
-      "description": "Validates a CPF: 9 base digits and 2 modulus 11 check digits (REGRA_VALIDA_CPF of the Receita Federal).\n\n- Rejects a reserved number (all 11 digits the same, for example `00000000000`).\n- A value that does not have exactly 11 digits, or the wrong check digits, is invalid.\n- Empty, blank or non-numeric input is invalid.\n- Sources: the norm of the CPF, IN RFB nº 2.172/2024, does not define the check digits. The rule and the worked example `280.012.389-38` come from the Receita Federal Manual de Preenchimento da e-Financeira (REGRA_VALIDA_CPF). The reserved numbers come from the Receita Federal DJE layout, which lists the 10 numbers with all digits the same (`000.000.000-00` to `999.999.999-99`) as not valid.\n- Pending decision (findings §2 #1): the reference (JS) ignores the formatting characters (`.`, `-`) and whitespace around and between groups. Other libraries accept digits only.",
+      "description": "Validates a CPF: 9 base digits and 2 modulus 11 check digits (REGRA_VALIDA_CPF of the Receita Federal).\n\n- Rejects a reserved number (all 11 digits the same, for example `00000000000`).\n- A value that does not have exactly 11 digits, or the wrong check digits, is invalid.\n- Empty, blank or non-numeric input is invalid.\n- Sources: the norm of the CPF, IN RFB nº 2.172/2024, does not define the check digits. The rule and the worked example `280.012.389-38` come from the Receita Federal Manual de Preenchimento da e-Financeira (REGRA_VALIDA_CPF). The reserved numbers come from the Receita Federal DJE layout, which lists the 10 numbers with all digits the same (`000.000.000-00` to `999.999.999-99`) as not valid.\n- It ignores the formatting characters (`.`, `-`) and whitespace around and between groups.",
       "params": [
         {
           "name": "cpf",
@@ -1626,6 +1646,16 @@
             "returns": true
           },
           "note": "JavaScript's own test: should return true when it is the worked example the RFB Manual da e-Financeira prints"
+        },
+        {
+          "id": "cpf.isValid#decision-masked",
+          "args": [
+            "821.785.374-64"
+          ],
+          "expect": {
+            "returns": true
+          },
+          "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: isValid accepts masked input"
         }
       ]
     },

@@ -11,7 +11,7 @@
       "id": "pis.format",
       "level": "core",
       "summary": "Formats a PIS number as `000.00000.00-0`.",
-      "description": "Formats a PIS as `000.00000.00-0`.\n\n- `options.pad` left-pads the value with zeros to 11 digits first.\n- `options.obfuscate` (default `false`) hides the first 3 digits and the check digit with `*`, after padding: `***.45678.90-*`. It works with `pad` and on a partial value. Like `pad`, it is read for truthiness: a non-boolean such as `1` hides the digits too, and `0` does not.\n- No authority publishes a masking rule for the PIS. The rule is an analogy with the one the Leis de Diretrizes Orçamentárias set for publishing a CPF (\"ocultar os três primeiros dígitos e os dois dígitos verificadores\", Lei nº 12.309/2010, art. 87, § 5º, repeated up to the LDO 2026, Lei nº 15.321/2025, art. 163), not a published norm.\n- `cns.format` and `passport.format` have no `obfuscate` option.\n- A number is read only when it is a safe non-negative integer. A negative, fractional, non-finite or unsafe number returns an empty string (2.4.0 read the digits of any number, sign and decimal point dropped).\n- A value with no digits (empty, or only letters and symbols) returns an empty string even with `options.pad`. Until 2.4.0 `pad` returned the full zero mask (`000.00000.00-0`).\n- Digits after the 11th are dropped.\n- Pending decision (findings §2 #2, #3): the reference (JS) formats only the characters an incomplete value has and returns an empty string for empty or invalid input. Other libraries return `null`.",
+      "description": "Formats a PIS as `000.00000.00-0`.\n\n- `options.pad` left-pads the value with zeros to 11 digits first.\n- `options.obfuscate` (default `false`) hides the first 3 digits and the check digit with `*`, after padding: `***.45678.90-*`. It works with `pad` and on a partial value. Like `pad`, it is read for truthiness: a non-boolean such as `1` hides the digits too, and `0` does not.\n- No authority publishes a masking rule for the PIS. The rule is an analogy with the one the Leis de Diretrizes Orçamentárias set for publishing a CPF (\"ocultar os três primeiros dígitos e os dois dígitos verificadores\", Lei nº 12.309/2010, art. 87, § 5º, repeated up to the LDO 2026, Lei nº 15.321/2025, art. 163), not a published norm.\n- `cns.format` and `passport.format` have no `obfuscate` option.\n- A number is read only when it is a safe non-negative integer. A negative, fractional, non-finite or unsafe number returns an empty string (2.4.0 read the digits of any number, sign and decimal point dropped).\n- A value with no digits (empty, or only letters and symbols) returns an empty string even with `options.pad`. Until 2.4.0 `pad` returned the full zero mask (`000.00000.00-0`).\n- Digits after the 11th are dropped.\n- It formats only the characters an incomplete value has and returns an empty string for empty or invalid input.",
       "params": [
         {
           "name": "value",
@@ -762,6 +762,26 @@
             "returns": "001.23456.78-9"
           },
           "note": "JavaScript docs example"
+        },
+        {
+          "id": "pis.format#decision-incomplete",
+          "args": [
+            "1234"
+          ],
+          "expect": {
+            "returns": "123.4"
+          },
+          "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: format goes as far as the value does"
+        },
+        {
+          "id": "pis.format#decision-no-digits",
+          "args": [
+            "--"
+          ],
+          "expect": {
+            "returns": ""
+          },
+          "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: format of a value with nothing to format is an empty string, not null"
         }
       ]
     },
@@ -788,7 +808,7 @@
       "id": "pis.isValid",
       "level": "core",
       "summary": "Checks whether a PIS number is valid.",
-      "description": "Validates a PIS/PASEP/NIT: 10 base digits and a modulus 11 check digit.\n\n- No official source publishes the check-digit weights. The eSocial MOS gives 11 digits with the check digit, and the SIRC manual says the check digit uses modulus 11; the Caixa layouts ask only for a \"Número de PIS/PASEP válido\". The weights follow a community reference (brutils).\n- The function ignores whitespace and the characters `.`, `-`, `/`, `(`, `)`, `,` and `*`, in any number and position. Any other character makes the value invalid. Exactly 11 digits are required once they are removed, and the check digit must match.\n- The check-digit weights are 3, 2, 9, 8, 7, 6, 5, 4, 3 and 2 over the first 10 digits, with modulus 11.\n- Only a string is read. Any other type returns `false`.\n- Pending decision (findings §1): the reference (JS) rejects a value whose digits are all the same as a reserved number. The other libraries accept them when the check digit matches.\n- Pending decision (findings §2 #1): the reference (JS) ignores those formatting characters and whitespace. Other libraries accept digits only.",
+      "description": "Validates a PIS/PASEP/NIT: 10 base digits and a modulus 11 check digit.\n\n- No official source publishes the check-digit weights. The eSocial MOS gives 11 digits with the check digit, and the SIRC manual says the check digit uses modulus 11; the Caixa layouts ask only for a \"Número de PIS/PASEP válido\". The weights follow a community reference (brutils).\n- The function ignores whitespace and the characters `.`, `-`, `/`, `(`, `)`, `,` and `*`, in any number and position. Any other character makes the value invalid. Exactly 11 digits are required once they are removed, and the check digit must match.\n- The check-digit weights are 3, 2, 9, 8, 7, 6, 5, 4, 3 and 2 over the first 10 digits, with modulus 11.\n- Only a string is read. Any other type returns `false`.\n- Rejects a value whose digits are all the same as a reserved number. Of those, only `00000000000` has a matching check digit.\n- It ignores those formatting characters and whitespace.",
       "params": [
         {
           "name": "pis",
@@ -1106,6 +1126,16 @@
             "returns": true
           },
           "note": "JavaScript's own test: should return true when is a valid PIS with last digit 0"
+        },
+        {
+          "id": "pis.isValid#decision-masked",
+          "args": [
+            "120.56412.84-7"
+          ],
+          "expect": {
+            "returns": true
+          },
+          "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: isValid accepts masked input"
         }
       ]
     },

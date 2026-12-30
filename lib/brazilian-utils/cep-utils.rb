@@ -1,12 +1,17 @@
 require 'json'
 require 'net/http'
+require 'timeout'
 require 'uri'
 require_relative 'state-utils'
+require_relative 'text-utils'
 
 module BrazilianUtils
   # Custom exceptions for CEP operations
   class InvalidCEP < StandardError; end
   class CEPNotFound < StandardError; end
+
+  # Exception raised when no provider could answer a CEP lookup
+  class CEPServiceError < StandardError; end
 
   # Brazilian states enum
   module UF
@@ -230,6 +235,8 @@ module BrazilianUtils
     #   get_address_from_cep("00000000", true)
     #   #=> CEPNotFound: 00000000
     #
+    # @deprecated Use {get_address_info}, which queries more than one provider.
+    #
     # @see https://viacep.com.br/
     def self.get_address_from_cep(cep, raise_exceptions: false)
       base_api_url = 'https://viacep.com.br/ws/%s/json/'
@@ -309,6 +316,8 @@ module BrazilianUtils
     #
     #   get_cep_information_from_address("SP", "Example", "Example", true)
     #   #=> CEPNotFound: SP - Example - Example
+    #
+    # @deprecated Use {get_info_by_address}, which reports each failure with its own error.
     #
     # @see https://viacep.com.br/
     def self.get_cep_information_from_address(federal_unit, city = nil, street = nil, raise_exceptions: false)
@@ -459,5 +468,204 @@ module BrazilianUtils
       uf, = STATE_RANGES.find { |_, first, last| prefix.between?(first, last) }
       uf && StateUtils.list.find { |state| state[:code] == uf }
     end
+
+    PROVIDERS = {
+      'viacep' => {
+        url: 'https://viacep.com.br/ws/%s/json/',
+        found: ->(data) { !data['erro'] },
+        fields: { cep: 'cep', state: 'uf', city: 'localidade', neighborhood: 'bairro', street: 'logradouro' }
+      },
+      'brasilapi' => {
+        url: 'https://brasilapi.com.br/api/cep/v1/%s',
+        found: ->(data) { !data['errors'] },
+        fields: { cep: 'cep', state: 'state', city: 'city', neighborhood: 'neighborhood', street: 'street' }
+      },
+      'widenet' => {
+        url: 'https://apps.widenet.com.br/busca-cep/api/cep/%s.json',
+        found: ->(data) { data['status'] == 200 && data['ok'] == true },
+        fields: { cep: 'code', state: 'state', city: 'city', neighborhood: 'district', street: 'address' }
+      }
+    }.freeze
+    DEFAULT_PROVIDERS = %w[viacep brasilapi].freeze
+    LOWEST_CEP = 1_000_000
+    TRANSIENT_ERRORS = [
+      Errno::ECONNRESET, Errno::ECONNREFUSED, Errno::EHOSTUNREACH, Errno::ENETUNREACH, Errno::ETIMEDOUT,
+      Net::OpenTimeout, Net::ReadTimeout, EOFError, SocketError
+    ].freeze
+    RETRIES = 2
+    RETRY_DELAY = 0.25
+    MAX_REDIRECTS = 5
+    private_constant :PROVIDERS, :DEFAULT_PROVIDERS, :LOWEST_CEP, :TRANSIENT_ERRORS, :RETRIES, :RETRY_DELAY,
+                     :MAX_REDIRECTS
+
+    # Fetches the address of a CEP from several providers at the same time and
+    # returns the first successful answer (network call).
+    #
+    # @param cep [String, Integer] A CEP, with or without the mask. A number is
+    #   left-padded with zeros to 8 digits from 1000000 on.
+    # @param options [Hash] `:providers` picks which providers to query, among
+    #   `"viacep"`, `"brasilapi"` and `"widenet"` (default: the first two);
+    #   `:timeout_ms` limits the whole lookup, retries included.
+    #
+    # @return [Hash] `{ cep:, state:, city:, neighborhood:, street: }`
+    #
+    # @raise [InvalidCEP] When the CEP or an option is invalid
+    # @raise [CEPNotFound] When no provider knows the CEP
+    # @raise [CEPServiceError] When the providers could not be reached
+    #
+    # @example
+    #   get_address_info('01310-100')
+    #   #=> { cep: '01310100', state: 'SP', city: 'São Paulo', neighborhood: 'Bela Vista', street: 'Avenida Paulista' }
+    def self.get_address_info(cep, options = {})
+      code = lookup_cep(cep)
+      providers = lookup_providers(options)
+      race_providers(providers, code, lookup_timeout(options))
+    end
+
+    # Looks up every CEP of a street on the ViaCEP service (network call).
+    #
+    # @param params [Hash] `{ federalUnit:, city:, street: }`. The state is a
+    #   two-letter code; the city and the street need at least 3 characters.
+    #
+    # @return [Array<Hash>] The ViaCEP records, under ViaCEP's own field names
+    #
+    # @raise [ArgumentError] When the state, the city or the street is invalid
+    # @raise [CEPNotFound] When the address has no match
+    # @raise [CEPServiceError] When the service answers with an HTTP error
+    #
+    # @example
+    #   get_info_by_address(federalUnit: 'SP', city: 'São Paulo', street: 'Paulista')
+    #   #=> [{ cep: '01310-100', logradouro: 'Avenida Paulista', ... }, ...]
+    def self.get_info_by_address(params)
+      raise ArgumentError, 'UF, city and street are required' unless params.is_a?(Hash)
+
+      federal_unit = option(params, :federalUnit)
+      uf = federal_unit.is_a?(String) ? federal_unit.strip.upcase : ''
+      raise ArgumentError, "Invalid UF: #{federal_unit}" unless UF.valid?(uf)
+
+      city, street = %i[city street].map { |name| address_part(option(params, name)) }
+      raise ArgumentError, 'City and street are required, with at least 3 characters each' unless city && street
+
+      response = fetch("https://viacep.com.br/ws/#{uf}/#{city}/#{street}/json/")
+      raise CEPServiceError, "ViaCEP request failed with status #{response.code}" unless response.is_a?(Net::HTTPSuccess)
+
+      data = JSON.parse(response.body.dup.force_encoding('UTF-8'), symbolize_names: true)
+      raise CEPNotFound, "#{uf} - #{option(params, :city)} - #{option(params, :street)}" unless data.is_a?(Array) && data.any?
+
+      data
+    end
+
+    # The 8 digits to look up, or an InvalidCEP error.
+    def self.lookup_cep(cep)
+      digits = cep.to_s.gsub(/\D/, '') if cep.is_a?(String)
+      digits = cep.to_s.rjust(8, '0') if cep.is_a?(Integer) && cep >= LOWEST_CEP
+      raise InvalidCEP, "CEP '#{cep}' is invalid." unless digits&.match?(/\A\d{8}\z/)
+
+      digits
+    end
+
+    def self.lookup_providers(options)
+      providers = options.is_a?(Hash) ? option(options, :providers) : nil
+      return DEFAULT_PROVIDERS if providers.nil?
+
+      known = Array(providers).map(&:to_s).uniq & PROVIDERS.keys
+      raise InvalidCEP, 'No valid provider was given.' if known.empty?
+
+      known
+    end
+
+    # The time limit in seconds, or nil for none.
+    def self.lookup_timeout(options)
+      return nil unless options.is_a?(Hash)
+
+      limit = %i[timeout_ms timeoutMs].map { |name| option(options, name) }.compact.first
+      return nil if limit.nil?
+      raise InvalidCEP, 'The time limit must be a positive number.' unless limit.is_a?(Numeric) && limit.positive? && limit.to_f.finite?
+
+      limit / 1000.0
+    end
+
+    # Queries every provider in its own thread and returns the first address found.
+    def self.race_providers(providers, cep, seconds)
+      answers = Queue.new
+      threads = providers.map do |name|
+        Thread.new do
+          answers << begin
+            query_provider(name, cep)
+          rescue StandardError
+            :failed
+          end
+        end
+      end
+      outcomes = []
+      Timeout.timeout(seconds, CEPServiceError, 'The time limit ran out.') do
+        providers.each do
+          answer = answers.pop
+          return answer if answer.is_a?(Hash)
+
+          outcomes << answer
+        end
+      end
+      # BrasilAPI answers 404 for an unknown CEP and also when its own backends
+      # fail, so its 404 does not count next to a provider that failed.
+      raise CEPNotFound, cep if outcomes.include?(:not_found) || !outcomes.include?(:failed)
+
+      raise CEPServiceError, 'Every provider is unavailable.'
+    ensure
+      threads&.each(&:kill)
+    end
+
+    # The address, :not_found, :maybe_not_found (BrasilAPI's 404) or :failed.
+    def self.query_provider(name, cep)
+      provider = PROVIDERS[name]
+      response = fetch(provider[:url] % cep)
+      return :maybe_not_found if name == 'brasilapi' && response.is_a?(Net::HTTPNotFound)
+      return :failed unless response.is_a?(Net::HTTPSuccess)
+
+      data = JSON.parse(response.body.dup.force_encoding('UTF-8'))
+      return :not_found unless data.is_a?(Hash) && provider[:found].call(data)
+
+      address = provider[:fields].transform_values { |field| data[field].is_a?(String) ? data[field] : '' }
+      address[:cep] = address[:cep].gsub(/\D/, '')
+      same_place?(address, cep) ? address : :not_found
+    end
+
+    # An answer only counts when it is about the CEP asked for.
+    def self.same_place?(address, cep)
+      return false if address[:cep].empty? || address[:cep].rjust(8, '0') != cep
+
+      state = get_state(cep)
+      state.nil? || address[:state].empty? || address[:state].upcase == state[:code]
+    end
+
+    def self.address_part(value)
+      return nil unless value.is_a?(String)
+
+      text = TextUtils.remove_accents(value).strip
+      text.length < 3 ? nil : URI.encode_www_form_component(text).gsub('+', '%20')
+    end
+
+    # GET that follows redirects and tries again after a transient network failure.
+    def self.fetch(url)
+      attempt = 0
+      begin
+        response = Net::HTTP.get_response(URI.parse(url))
+        MAX_REDIRECTS.times do
+          break unless response.is_a?(Net::HTTPRedirection) && response['location']
+
+          response = Net::HTTP.get_response(URI.join(url, response['location']))
+        end
+        response
+      rescue *TRANSIENT_ERRORS
+        raise if attempt >= RETRIES
+
+        attempt += 1
+        sleep(RETRY_DELAY * attempt)
+        retry
+      end
+    end
+
+    private_class_method :lookup_cep, :lookup_providers, :lookup_timeout, :race_providers, :query_provider,
+                         :same_place?, :address_part, :fetch
   end
 end

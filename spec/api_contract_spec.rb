@@ -58,8 +58,8 @@ module ApiContract
     # cep
     'cep.format' => ->(a) { CEPUtils.format_cep(*a) },
     'cep.generate' => ->(a) { CEPUtils.generate(*a) },
-    'cep.getAddressInfo' => ->(a) { CEPUtils.get_address_from_cep(*a) },
-    'cep.getInfoByAddress' => ->(a) { CEPUtils.get_cep_information_from_address(*a) },
+    'cep.getAddressInfo' => ->(a) { CEPUtils.get_address_info(*a) },
+    'cep.getInfoByAddress' => ->(a) { CEPUtils.get_info_by_address(*a) },
     'cep.getState' => ->(a) { CEPUtils.get_state(*a) },
     'cep.isValid' => ->(a) { CEPUtils.valid?(*a) },
     'cep.parse' => ->(a) { CEPUtils.parse(*a) },
@@ -113,7 +113,7 @@ module ApiContract
     'cnpj.format' => ->(a) { CNPJUtils.format_cnpj(*a) },
     'cnpj.generate' => ->(a) { CNPJUtils.generate(*a) },
     'cnpj.getInfo' => ->(a) { CNPJUtils.get_info(*a) },
-    'cnpj.isValid' => ->(a) { CNPJUtils.valid?(a[0], **(a[1] || {}).transform_keys(&:to_sym)) },
+    'cnpj.isValid' => ->(a) { CNPJUtils.valid?(*a) },
     'cnpj.parse' => ->(a) { CNPJUtils.parse(*a) },
 
     # cns
@@ -335,7 +335,17 @@ module ApiContract
     File.file?(path) ? read('skip.json') : {}
   end
 
-  # The result in JSON form: dates as ISO-8601, symbols as strings, objects as hashes.
+  # The value of a case argument: {"$date": "2024-01-02"} is a Date.
+  def self.from_json(value)
+    case value
+    when Array then value.map { |x| from_json(x) }
+    when Hash
+      value.keys == ['$date'] ? Date.iso8601(value['$date']) : value.transform_values { |x| from_json(x) }
+    else value
+    end
+  end
+
+  # The result in JSON form: dates as their calendar day, symbols as strings, objects as hashes.
   def self.json_form(value)
     case value
     when nil, true, false, Integer, Float, String then value
@@ -344,7 +354,8 @@ module ApiContract
     when Array, Set then value.map { |x| json_form(x) }
     when Hash then value.to_h { |k, v| [k.to_s, json_form(v)] }
     when Struct then json_form(value.to_h)
-    when Date, Time then value.iso8601
+    when DateTime, Time then value.strftime('%Y-%m-%d')
+    when Date then value.iso8601
     else value.respond_to?(:to_h) ? json_form(value.to_h) : value.to_s
     end
   end
@@ -378,7 +389,7 @@ module ApiContract
     expect = kase['expect']
     (kase['repeat'] || 1).times do
       begin
-        result = json_form(REGISTRY.fetch(function_id).call(kase['args']))
+        result = json_form(REGISTRY.fetch(function_id).call(from_json(kase['args'])))
       rescue StandardError => e
         return nil if expect.key?('throws')
 

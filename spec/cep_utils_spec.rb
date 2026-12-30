@@ -315,4 +315,130 @@ describe BrazilianUtils::CEPUtils do
       expect(described_class.get_state('00000-000')).to be_nil
     end
   end
+
+  # The network is stubbed: each URL answers with [status class, code, body] or raises.
+  describe 'the lookups with a stubbed network' do
+    def response(klass, code, body)
+      klass.new('1.1', code, '').tap { |r| allow(r).to receive(:body).and_return(body.is_a?(String) ? body : JSON.generate(body)) }
+    end
+
+    def stub_network(answers)
+      @urls = []
+      allow(Net::HTTP).to receive(:get_response) do |uri|
+        @urls << uri.to_s
+        answer = answers.find { |host, _| uri.host.include?(host) }&.last
+        raise answer if answer.is_a?(Class) || answer.is_a?(Exception)
+        next answer.call if answer.is_a?(Proc)
+
+        answer
+      end
+      allow(described_class).to receive(:sleep)
+    end
+
+    let(:viacep) do
+      { cep: '01310-100', logradouro: 'Avenida Paulista', bairro: 'Bela Vista', localidade: 'São Paulo', uf: 'SP' }
+    end
+    let(:brasilapi) do
+      { cep: '01310100', state: 'SP', city: 'São Paulo', neighborhood: 'Bela Vista', street: 'Avenida Paulista' }
+    end
+    let(:address) do
+      { cep: '01310100', state: 'SP', city: 'São Paulo', neighborhood: 'Bela Vista', street: 'Avenida Paulista' }
+    end
+    let(:unknown) { response(Net::HTTPNotFound, '404', '{}') }
+
+    describe '.get_address_info' do
+      it 'reads each provider into the same shape' do
+        widenet = { status: 200, ok: true, code: '01310-100', state: 'SP', city: 'São Paulo', district: 'Bela Vista',
+                    address: 'Avenida Paulista' }
+        stub_network('viacep' => response(Net::HTTPOK, '200', viacep), 'brasilapi' => response(Net::HTTPOK, '200', brasilapi),
+                     'widenet' => response(Net::HTTPOK, '200', widenet))
+        %w[viacep brasilapi widenet].each do |provider|
+          expect(described_class.get_address_info('01310-100', providers: [provider])).to eq(address)
+        end
+        expect(described_class.get_address_info(1_310_100, 'providers' => %w[nope viacep])).to eq(address)
+        expect(described_class.get_address_info('CEP 01310-100')).to eq(address)
+      end
+
+      it 'uses the provider that answers when the other one fails' do
+        stub_network('viacep' => Errno::ECONNRESET, 'brasilapi' => response(Net::HTTPOK, '200', brasilapi))
+        expect(described_class.get_address_info('01310100')).to eq(address)
+      end
+
+      it 'follows a redirect' do
+        moved = response(Net::HTTPFound, '302', '').tap { |r| r['location'] = 'https://brasilapi.com.br/x' }
+        stub_network('viacep' => moved, 'brasilapi' => response(Net::HTTPOK, '200', viacep))
+        expect(described_class.get_address_info('01310100', providers: ['viacep'])).to eq(address)
+      end
+
+      it 'rejects an invalid CEP or option before any request' do
+        stub_network({})
+        [nil, '123', '0131010', '013101000', 123, 999_999, -1_310_100, 1_310_100.5].each do |cep|
+          expect { described_class.get_address_info(cep) }.to raise_error(BrazilianUtils::InvalidCEP)
+        end
+        [{ providers: [] }, { providers: ['nope'] }, { timeout_ms: 0 }, { timeout_ms: '1' }, { timeoutMs: -1 }].each do |options|
+          expect { described_class.get_address_info('01310100', options) }.to raise_error(BrazilianUtils::InvalidCEP)
+        end
+        expect(@urls).to be_empty
+      end
+
+      it 'raises CEPNotFound when no provider knows the CEP' do
+        stub_network('viacep' => response(Net::HTTPOK, '200', { erro: true }), 'brasilapi' => unknown)
+        expect { described_class.get_address_info('01310100') }.to raise_error(BrazilianUtils::CEPNotFound)
+        expect { described_class.get_address_info('01310100', providers: ['brasilapi']) }.to raise_error(BrazilianUtils::CEPNotFound)
+      end
+
+      it 'does not read an answer about another place as the address' do
+        [viacep.merge(cep: '01310-101'), viacep.merge(uf: 'RJ')].each do |answer|
+          stub_network('viacep' => response(Net::HTTPOK, '200', answer))
+          expect { described_class.get_address_info('01310100', providers: ['viacep']) }.to raise_error(BrazilianUtils::CEPNotFound)
+        end
+      end
+
+      it 'raises CEPServiceError when the providers fail, retrying a transient failure twice' do
+        stub_network('viacep' => Errno::ECONNREFUSED, 'brasilapi' => unknown)
+        expect { described_class.get_address_info('01310100') }.to raise_error(BrazilianUtils::CEPServiceError)
+
+        stub_network('viacep' => Errno::ECONNREFUSED)
+        expect { described_class.get_address_info('01310100', providers: ['viacep']) }.to raise_error(BrazilianUtils::CEPServiceError)
+        expect(@urls.length).to eq(3)
+
+        stub_network('viacep' => response(Net::HTTPOK, '200', 'not json'))
+        expect { described_class.get_address_info('01310100', providers: ['viacep']) }.to raise_error(BrazilianUtils::CEPServiceError)
+      end
+
+      it 'raises CEPServiceError when the time limit runs out' do
+        stub_network('viacep' => -> { Queue.new.pop })
+        expect { described_class.get_address_info('01310100', providers: ['viacep'], timeout_ms: 20) }
+          .to raise_error(BrazilianUtils::CEPServiceError)
+      end
+    end
+
+    describe '.get_info_by_address' do
+      it 'returns the ViaCEP records unchanged' do
+        stub_network('viacep' => response(Net::HTTPOK, '200', [viacep]))
+        expect(described_class.get_info_by_address(federalUnit: ' sp ', city: ' São Paulo ', street: 'Praça / Sé')).to eq([viacep])
+        expect(@urls).to eq(['https://viacep.com.br/ws/SP/Sao%20Paulo/Praca%20%2F%20Se/json/'])
+        expect(described_class.get_info_by_address('federalUnit' => 'SP', 'city' => 'São Paulo', 'street' => 'Paulista')).to eq([viacep])
+      end
+
+      it 'rejects an invalid address before any request' do
+        stub_network({})
+        [nil, 'SP', {}, { federalUnit: 'XX', city: 'São Paulo', street: 'Paulista' }, { federalUnit: 1, city: 'aaa', street: 'aaa' },
+         { federalUnit: 'SP', city: ' Sé ', street: 'Paulista' }, { federalUnit: 'SP', city: 'São Paulo' }].each do |params|
+          expect { described_class.get_info_by_address(params) }.to raise_error(ArgumentError)
+        end
+        expect(@urls).to be_empty
+      end
+
+      it 'tells an address with no match from a failed request' do
+        params = { federalUnit: 'SP', city: 'São Paulo', street: 'Paulista' }
+        stub_network('viacep' => response(Net::HTTPOK, '200', []))
+        expect { described_class.get_info_by_address(params) }.to raise_error(BrazilianUtils::CEPNotFound, 'SP - São Paulo - Paulista')
+        stub_network('viacep' => response(Net::HTTPInternalServerError, '500', ''))
+        expect { described_class.get_info_by_address(params) }.to raise_error(BrazilianUtils::CEPServiceError)
+        stub_network('viacep' => Errno::ECONNREFUSED)
+        expect { described_class.get_info_by_address(params) }.to raise_error(Errno::ECONNREFUSED)
+      end
+    end
+  end
 end
