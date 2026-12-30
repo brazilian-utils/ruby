@@ -207,6 +207,18 @@ RSpec.describe BrazilianUtils::BoletoUtils do
     end
   end
 
+  describe 'a boleto of a bank whose code starts with 8' do
+    let(:line) { '81291038604029377179261340493701219055825136262' }
+
+    it 'is not a boleto de arrecadação' do
+      expect(described_class.is_valid(line)).to be true
+      expect(described_class.get_info(line)).to include(bankCode: '812', amount: 5_825_136_262)
+      expect(described_class.get_info(line)).not_to have_key(:type)
+      expect(described_class.format(line)).to eq('81291.03860 40293.771792 61340.493701 2 19055825136262')
+      expect(described_class.format(line, pad: true)).to eq(described_class.format(line))
+    end
+  end
+
   describe 'the due date' do
     let(:barcode) { ->(factor) { with_check_digit("0019#{factor}00001026560000001149718606852452211") } }
 
