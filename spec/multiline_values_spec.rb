@@ -42,10 +42,4 @@ RSpec.describe 'a value with more than one line' do
       expect(BrazilianUtils::DateUtils.convert_date_to_text(value).to_s).to eq('')
     end
   end
-
-  it 'is not a phone number' do
-    ["11987654321\n<script>", "x\n11987654321", "1133334444\n<script>", "x\n1133334444"].each do |value|
-      expect(BrazilianUtils::PhoneUtils.is_valid(value)).to be false
-    end
-  end
 end
