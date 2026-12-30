@@ -8,14 +8,14 @@ module BrazilianUtils
 
     # @private
     def self.load_data
-      @data ||= JSON.parse(File.read(DATA_FILE))
+      @data ||= JSON.parse(File.read(DATA_FILE, encoding: 'UTF-8'))
     end
 
     private_class_method :load_data
 
     # @private
     def self.to_symbolized(row)
-      { code: row['code'], ispb: row['ispb'], name: row['name'] }
+      { code: row['code'].dup, ispb: row['ispb'].dup, name: row['name'].dup }
     end
 
     private_class_method :to_symbolized
