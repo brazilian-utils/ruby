@@ -26,7 +26,7 @@ module BrazilianUtils
     def self.is_valid_voter_id(voter_id)
       # Ensure voter_id is a string with only digits and valid length
       return false unless voter_id.is_a?(String)
-      return false unless voter_id.match?(/^\d+$/)
+      return false unless voter_id.match?(/\A\d+\z/)
       return false unless is_length_valid?(voter_id)
 
       # Extract parts (using negative indexing for federative union and verifying digits)
