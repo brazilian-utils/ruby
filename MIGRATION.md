@@ -143,7 +143,8 @@ retired codes comes in the order of the codes.
 With `tax: 'icms'`, a CST may come without the digit of the origin. The `tax` is in
 lower case: any other value reads every table. The council is
 one of `OAB`, `CRM`, `CRO`, `CRP` and `CRC`, in capitals. Municipalities with the
-same name are sorted by state.
+same name are sorted by state. The municipality 2104552 has the name the IBGE gives
+it today; `get_code_by_name` no longer finds it by the old one.
 
 | Call | 0.2.0 | Now |
 | --- | --- | --- |
@@ -151,6 +152,7 @@ same name are sorted by state.
 | `CSTUtils.is_valid('07', tax: 'IPI')` | `false` | `true` |
 | `BankUtils.get_by_ispb('60.701.190*')` | `nil` | `{:code=>"341", :ispb=>"60701190", :name=>"ITAÚ UNIBANCO S.A."}` |
 | `MunicipalityUtils.get_by_code(-3550308)` | `{:code=>"3550308", :name=>"São Paulo", :stateCode=>"SP"}` | `nil` |
+| `MunicipalityUtils.get_by_code('2104552')[:name]` | `"Governador Edison Lobão"` | `"Ribeirãozinho do Maranhão"` |
 | `MunicipalityUtils.list('df')` | `[]` | `[{:code=>"5300108", :name=>"Brasília", :stateCode=>"DF"}]` |
 | `RegistroProfissionalUtils.is_valid(value: '123456/SP', council: 'oab')` | `true` | `false` |
 

@@ -786,6 +786,7 @@ The files out of this table are updated by hand.
 | `data:ibs_cbs` | `cst_ibs_cbs.json`, `class_trib.json` | [Tabela de cClassTrib, Portal da NF-e](https://www.nfe.fazenda.gov.br/portal/listaConteudo.aspx?tipoConteudo=/NJarYc9nus=) |
 | `data:isbn_ranges` | `isbn_ranges.json` | [RangeMessage, International ISBN Agency](https://www.isbn-international.org/export_rangemessage.xml) |
 | `data:legal_nature` | `legal_nature.json` | [Tabela de Natureza Jurídica 2021, CONCLA/IBGE](https://concla.ibge.gov.br/estrutura/natjur-estrutura/natureza-juridica-2021); the retired codes are kept by hand |
+| `data:municipalities` | `municipalities.json` | [Localidades, IBGE](https://servicodados.ibge.gov.br/api/v1/localidades/municipios) |
 | `data:municipality_area_codes` | `municipality_area_codes.json` | [Plano Geral de Códigos Nacionais, Anatel](https://www.anatel.gov.br/dadosabertos/paineis_de_dados/areastarifarias/pgcn.zip) |
 | `data:nbs` | `nbs.json` | [NBS 2.0, MDIC](https://www.gov.br/mdic/pt-br/images/REPOSITORIO/scs/decos/NBS/NBSa_2-0.csv) |
 | `data:service_items` | `service_items.json` | [Anexo B da NFS-e, Portal da NFS-e](https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual) |
