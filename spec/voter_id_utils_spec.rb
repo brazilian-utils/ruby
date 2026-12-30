@@ -384,4 +384,30 @@ RSpec.describe BrazilianUtils::VoterIdUtils do
       expect(described_class.parse('1234 5678 8 01 91')).to eq('1234567880191')
     end
   end
+
+  describe '.get_info' do
+    it 'splits the number' do
+      expect(described_class.get_info('1023 8501 06 71')).to eq(
+        sequentialNumber: '10238501', federativeUnion: '06', stateCode: 'PR', checkDigits: '71'
+      )
+    end
+
+    it 'returns nil for an invalid number' do
+      expect(described_class.get_info('1023 8501 06 72')).to be_nil
+    end
+  end
+
+  describe 'the options of .format' do
+    it 'mask as far as the value goes, or pad it' do
+      expect(described_class.format('10238', pad: false)).to eq('1023 8')
+      expect(described_class.format('671', pad: true)).to eq('0000 0000 06 71')
+    end
+  end
+
+  describe 'values that are not a number' do
+    it 'format to an empty string with options, and have no info' do
+      [nil, 1.5, -1, ''].each { |value| expect(described_class.format(value, pad: true)).to eq('') }
+      expect(described_class.get_info(102_385_010_671)).to be_nil
+    end
+  end
 end

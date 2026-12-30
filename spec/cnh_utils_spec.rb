@@ -184,4 +184,11 @@ describe BrazilianUtils::CNHUtils do
       end
     end
   end
+
+  describe '.format with obfuscate' do
+    it 'hides the number' do
+      expect(described_class.format('98765432100', obfuscate: true)).to include('*')
+      expect(described_class.format('98765432100', obfuscate: true).length).to eq(described_class.format('98765432100').length)
+    end
+  end
 end

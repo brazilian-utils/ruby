@@ -108,7 +108,8 @@ module ApiContract
 
     # cnpj
     'cnpj.format' => ->(a) { CNPJUtils.format_cnpj(*a) },
-    'cnpj.generate' => ->(a) { CNPJUtils.generate(**(a[0] || {}).transform_keys(&:to_sym)) },
+    'cnpj.generate' => ->(a) { CNPJUtils.generate(*a) },
+    'cnpj.getInfo' => ->(a) { CNPJUtils.get_info(*a) },
     'cnpj.isValid' => ->(a) { CNPJUtils.valid?(a[0], **(a[1] || {}).transform_keys(&:to_sym)) },
     'cnpj.parse' => ->(a) { CNPJUtils.parse(*a) },
 
@@ -120,6 +121,7 @@ module ApiContract
     # cpf
     'cpf.format' => ->(a) { CPFUtils.format_cpf(*a) },
     'cpf.generate' => ->(a) { CPFUtils.generate(*a) },
+    'cpf.getInfo' => ->(a) { CPFUtils.get_info(*a) },
     'cpf.isValid' => ->(a) { CPFUtils.valid?(*a) },
     'cpf.parse' => ->(a) { CPFUtils.parse(*a) },
 
@@ -269,6 +271,7 @@ module ApiContract
     # voterId
     'voterId.format' => ->(a) { VoterIdUtils.format(*a) },
     'voterId.generate' => ->(a) { VoterIdUtils.generate(*a) },
+    'voterId.getInfo' => ->(a) { VoterIdUtils.get_info(*a) },
     'voterId.isValid' => ->(a) { VoterIdUtils.valid_voter_id?(*a) },
     'voterId.parse' => ->(a) { VoterIdUtils.parse(*a) }
   }.freeze

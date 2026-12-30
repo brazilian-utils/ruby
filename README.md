@@ -81,6 +81,7 @@ require 'brazilian-utils/cpf-utils'
 BrazilianUtils::CPFUtils.is_valid('11144477735')  # => true
 BrazilianUtils::CPFUtils.format_cpf('11144477735')  # => "111.444.777-35"
 BrazilianUtils::CPFUtils.generate  # => "12345678901"
+BrazilianUtils::CPFUtils.format_cpf('11144477735', obfuscate: true)  # => "***.444.777-**"
 
 # CNS (Cartão Nacional de Saúde)
 require 'brazilian-utils/cns-utils'
@@ -424,6 +425,7 @@ require 'brazilian-utils/cpf-utils'
 BrazilianUtils::CPFUtils.is_valid('11144477735')  # => true
 BrazilianUtils::CPFUtils.format_cpf('11144477735')  # => "111.444.777-35"
 BrazilianUtils::CPFUtils.generate  # => "12345678901"
+BrazilianUtils::CPFUtils.format_cpf('11144477735', obfuscate: true)  # => "***.444.777-**"
 
 # CNS (National Health Card)
 require 'brazilian-utils/cns-utils'

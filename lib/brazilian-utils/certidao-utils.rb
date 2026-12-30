@@ -69,7 +69,8 @@ module BrazilianUtils
       weights = (2...(2 + base.length)).to_a.reverse
       sum = base.chars.each_with_index.sum { |d, i| d.to_i * weights[i] }
       remainder = sum % 11
-      remainder < 2 ? 0 : 11 - remainder
+      # A digit that would be 10 (remainder 1) is written as 1.
+      remainder < 2 ? remainder : 11 - remainder
     end
 
     private_class_method :check_digit
@@ -126,7 +127,8 @@ module BrazilianUtils
 
       accept = options[:accept] || options['accept']
       if accept
-        accepted = Array(accept).map(&:to_s)
+        # The name the other Brazilian Utils libraries use is read as well
+        accepted = Array(accept).map { |type| type.to_s == 'religious-marriage' ? 'religiousMarriage' : type.to_s }
         return false unless accepted.include?(raw[:type]) || accepted.include?(BOOK_TYPES[raw[:type]])
       end
 
@@ -161,6 +163,7 @@ module BrazilianUtils
         service: raw[:service],
         year: raw[:year].to_i,
         type: BOOK_TYPES[raw[:type]].dup,
+        typeCode: raw[:type].to_i,
         book: raw[:book],
         page: raw[:page],
         term: raw[:term],

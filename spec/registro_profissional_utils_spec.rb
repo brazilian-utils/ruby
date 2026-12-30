@@ -48,4 +48,23 @@ RSpec.describe BrazilianUtils::RegistroProfissionalUtils do
       expect(described_class.is_valid('123456/SP')).to be false
     end
   end
+
+  describe 'the separators of each council' do
+    it 'are optional' do
+      expect(described_class.is_valid(value: '123456/SP', council: 'CRM')).to be true
+      expect(described_class.is_valid(value: '123456SP', council: 'CRM')).to be true
+      expect(described_class.is_valid(value: '06/12345', council: 'CRP')).to be true
+    end
+
+    it 'check the state when it is given' do
+      expect(described_class.is_valid(value: '123456/SP', council: 'CRM', stateCode: 'SP')).to be true
+      expect(described_class.is_valid(value: '123456/SP', council: 'CRM', stateCode: 'RJ')).to be false
+    end
+
+    it 'do not take a blank state for the one of the number' do
+      expect(described_class.is_valid(value: '12345/SP', council: 'CRO', stateCode: ' sp ')).to be true
+      expect(described_class.is_valid(value: '12345/SP', council: 'CRO', stateCode: '  ')).to be false
+      expect(described_class.is_valid(value: '12345/SP', council: 'CRO', state: '  ')).to be false
+    end
+  end
 end

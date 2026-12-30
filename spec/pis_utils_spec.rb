@@ -431,4 +431,15 @@ RSpec.describe BrazilianUtils::PISUtils do
       expect(formatted).to start_with('000.')
     end
   end
+
+  describe 'the options of format_pis' do
+    it 'mask as far as the value goes' do
+      expect(described_class.format_pis('1205', pad: false)).to eq('120.5')
+    end
+
+    it 'pad with zeros' do
+      expect(described_class.format_pis('1', pad: true)).to eq('000.00000.00-1')
+      expect(described_class.format_pis('1', 'pad' => true)).to eq('000.00000.00-1')
+    end
+  end
 end

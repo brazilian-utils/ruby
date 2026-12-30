@@ -70,4 +70,15 @@ RSpec.describe BrazilianUtils::CNSUtils do
       expect(described_class.parse('123456789010000999')).to eq('123456789010000')
     end
   end
+
+  describe 'a definitive number whose check digit comes out as 10' do
+    # The base of these cards adds 2 to the sum and has the suffix 001.
+    it 'is valid' do
+      base = (10_000_000_000..10_000_000_999).map { |n| "1#{n.to_s[1..]}" }.find do |digits|
+        (digits.each_char.with_index.sum { |d, i| d.to_i * (15 - i) } % 11) == 1
+      end
+      sum = base.each_char.with_index.sum { |d, i| d.to_i * (15 - i) } + 2
+      expect(described_class.is_valid("#{base}001#{(11 - sum % 11) % 11}")).to be true
+    end
+  end
 end
