@@ -36,6 +36,21 @@ module BrazilianUtils
 
     private_class_method :parse_decimal
 
+    # The amount in decimal: the digits a Float is written with, and the exact
+    # value of the other numbers.
+    #
+    # @private
+    def self.exact_decimal(amount)
+      case amount
+      when BigDecimal then amount
+      when Integer then BigDecimal(amount)
+      when Rational then BigDecimal(amount, amount.numerator.abs.to_s.length + 25)
+      else BigDecimal(amount.to_f.to_s)
+      end
+    end
+
+    private_class_method :exact_decimal
+
     # Reads the requested decimal precision, in the 0..20 range, 2 by default.
     #
     # @private
@@ -99,7 +114,7 @@ module BrazilianUtils
       return '' unless amount.is_a?(Numeric) && amount.real? && amount.to_f.finite?
 
       # Rounded in decimal, so that 1.005 is 1.01
-      amount = BigDecimal(amount.to_f.to_s).round(precision, BigDecimal::ROUND_HALF_UP)
+      amount = exact_decimal(amount).round(precision, BigDecimal::ROUND_HALF_UP)
       integer, fraction = amount.abs.to_s('F').split('.')
       result = integer.gsub(/(\d)(?=(\d{3})+\z)/, '\\1.')
       result += ",#{fraction.ljust(precision, '0')}" if precision.positive?
@@ -137,7 +152,7 @@ module BrazilianUtils
     #   #=> "zero reais"
     def self.convert_real_to_text(amount)
       decimal = read_amount(amount)
-      return '' if decimal.nil? || decimal.abs.to_i > MAX_REAIS
+      return '' if decimal.nil? || decimal.abs >= MAX_REAIS + 1
 
       reais = decimal.abs.to_i
       centavos = (decimal.abs.frac * 100).to_i
