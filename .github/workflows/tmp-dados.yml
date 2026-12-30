@@ -20,12 +20,12 @@ jobs:
           ruby-version: '3.4'
       - name: Gera e compara
         run: |
-          for f in banks ibs_cbs isbn_ranges service_items municipality_area_codes nbs legal_nature cbo; do
+          for f in municipalities; do
             echo "=== $f"
             timeout 300 ruby "scripts/data/$f.rb" 2>&1 | grep -v '^\s*from ' | cut -c1-600
           done
           echo "=== IBGE"
           curl -sS -m 60 https://servicodados.ibge.gov.br/api/v1/localidades/municipios/2104552 | cut -c1-600; echo
           echo "=== STAT"; git diff --stat
-          for f in banks class_trib cst_ibs_cbs isbn_ranges; do echo "=== B64 $f"; gzip -9c "lib/brazilian-utils/data/$f.json" | base64 -w 4000; done
+          git show HEAD:lib/brazilian-utils/data/municipalities.json | sed "s|}, {|},\n{|g" > a; sed "s|}, {|},\n{|g" lib/brazilian-utils/data/municipalities.json > b; diff a b | head -80 || true; sha256sum lib/brazilian-utils/data/municipalities.json
           echo "=== FIM"
