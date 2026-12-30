@@ -10,14 +10,14 @@ module BrazilianUtils
 
     # @private
     def self.load_data
-      @data ||= JSON.parse(File.read(DATA_FILE))
+      @data ||= JSON.parse(File.read(DATA_FILE, encoding: 'UTF-8'))
     end
 
     private_class_method :load_data
 
     # @private
     def self.to_symbolized(row)
-      { code: row['code'], name: row['name'], stateCode: row['stateCode'] }
+      { code: row['code'].dup, name: row['name'].dup, stateCode: row['stateCode'].dup }
     end
 
     private_class_method :to_symbolized
@@ -73,7 +73,7 @@ module BrazilianUtils
       state_code = params[:stateCode] || params['stateCode']
       return nil unless name.is_a?(String) && state_code.is_a?(String)
 
-      code_index[[state_code.strip.upcase, normalize_name(name)]]
+      code_index[[state_code.strip.upcase, normalize_name(name)]]&.dup
     end
 
     # Lists the municipalities of an area code (DDD), by state and name.

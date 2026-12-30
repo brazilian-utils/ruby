@@ -8,7 +8,7 @@ module BrazilianUtils
 
     # @private
     def self.load_data
-      @data ||= JSON.parse(File.read(DATA_FILE))
+      @data ||= JSON.parse(File.read(DATA_FILE, encoding: 'UTF-8'), freeze: true)
     end
 
     private_class_method :load_data
