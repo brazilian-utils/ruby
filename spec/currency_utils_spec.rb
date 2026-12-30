@@ -336,6 +336,14 @@ describe BrazilianUtils::CurrencyUtils do
   end
 
   describe 'amounts read from a string' do
+    it 'keeps the decimals when punctuation ends the value' do
+      {
+        'R$ 1.234,56.' => 1234.56, 'R$ 10,00 (dez reais).' => 10.0, 'R$ 10,00...' => 10.0, '1.234,56.' => 1234.56,
+        '1234.' => 1234.0, '1.234,' => 1234.0, '12.' => 12.0, ',50' => 0.5, 'R$ .' => 0
+      }.each { |text, amount| expect(described_class.parse_currency(text)).to eq(amount) }
+      expect(described_class.format_currency('R$ 1.234,56.')).to eq('1.234,56')
+    end
+
     it 'takes the sign from before the first digit' do
       expect(described_class.format_currency('R$ -1.234,56')).to eq('-1.234,56')
       expect(described_class.format_currency('-R$ 1.234,56', symbol: true)).to eq('-R$ 1.234,56')

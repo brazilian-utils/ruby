@@ -21,13 +21,15 @@ module BrazilianUtils
       cleaned = value.gsub(/[^\d.,]/, '')
       return 0 unless cleaned.match?(/\d/)
 
-      integer, separator, fraction = cleaned.rpartition(/[.,]/)
-      amount = if separator.empty?
-                 fraction.to_i / (10.0**minor_units)
-               elsif fraction.length <= max_fraction
-                 "#{integer.gsub(/\D/, '')}.#{fraction}0".to_f
+      groups = cleaned.split(/[.,]/, -1)
+      # The separators after the last digits are punctuation of the text
+      last = groups.rindex { |group| !group.empty? }
+      amount = if groups.one?
+                 cleaned.to_i / (10.0**minor_units)
+               elsif last.positive? && groups[last].length <= max_fraction
+                 "#{groups[0...last].join}.#{groups[last]}".to_f
                else
-                 cleaned.gsub(/\D/, '').to_f
+                 groups.join.to_f
                end
       return 0.0 if amount.zero?
 
