@@ -23,4 +23,17 @@ RSpec.describe 'a value with more than one line' do
     expect(BrazilianUtils::RENAVAMUtils.is_valid("55451207\n06")).to be false
     expect(BrazilianUtils::VoterIdUtils.is_valid_voter_id("60751892\n485")).to be false
   end
+
+  it 'is not a legal process number' do
+    ["00020802520125150049\n<script>", "x\n00020802520125150049"].each do |value|
+      expect(BrazilianUtils::LegalProcessUtils.is_valid(value)).to be false
+    end
+    expect(BrazilianUtils::LegalProcessUtils.format_legal_process("x\n00020802520125150049")).to be_nil
+  end
+
+  it 'is not a license plate' do
+    ["ABC1234\n<script>", "x\nABC1234", "ABC1D23\n<script>", "x\nABC1D23"].each do |value|
+      expect(BrazilianUtils::LicensePlateUtils.is_valid(value)).to be false
+    end
+  end
 end

@@ -831,15 +831,14 @@
   ],
   "retired": [
     {
-      "code": "2208",
-      "description": "Entidade Binacional Itaipu",
+      "code": "2076",
+      "description": "Sociedade Empresária em Nome Coletivo",
       "category": {
         "code": "2",
         "description": "Entidades Empresariais"
       },
       "legacy": true,
-      "currentCode": "2275",
-      "note": "Retired; folded into 2275 Empresa Binacional (which now also covers Alcântara Cyclone Space), per CONCLA TNJ 2021 Notas Explicativas §227-5."
+      "currentCode": "2070"
     },
     {
       "code": "2100",
@@ -851,6 +850,17 @@
       "legacy": true,
       "currentCode": null,
       "note": "Extinct under the 2002 Civil Code (Lei 10.406/2002); no successor code in the current table."
+    },
+    {
+      "code": "2208",
+      "description": "Entidade Binacional Itaipu",
+      "category": {
+        "code": "2",
+        "description": "Entidades Empresariais"
+      },
+      "legacy": true,
+      "currentCode": "2275",
+      "note": "Retired; folded into 2275 Empresa Binacional (which now also covers Alcântara Cyclone Space), per CONCLA TNJ 2021 Notas Explicativas §227-5."
     },
     {
       "code": "3042",
@@ -895,6 +905,16 @@
       "legacy": true,
       "currentCode": null,
       "note": "Retired; split into 3255 (direção nacional), 3263 (direção regional), 3271 (direção local) and 3280 (comitê financeiro) - no single successor code."
+    },
+    {
+      "code": "5002",
+      "description": "Organização Internacional e Outras Instituições Extraterritoriais",
+      "category": {
+        "code": "5",
+        "description": "Organizações Internacionais e Outras Instituições Extraterritoriais"
+      },
+      "legacy": true,
+      "currentCode": "5010"
     }
   ]
 }

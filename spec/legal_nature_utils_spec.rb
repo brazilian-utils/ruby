@@ -243,7 +243,7 @@ RSpec.describe BrazilianUtils::LegalNatureUtils do
 
     it 'includes retired codes when asked' do
       with_retired = described_class.list(include_retired: true)
-      expect(with_retired.size).to eq(98)
+      expect(with_retired.size).to eq(100)
       expect(with_retired['2208']).to eq('Entidade Binacional Itaipu')
     end
 
@@ -349,5 +349,17 @@ RSpec.describe BrazilianUtils::LegalNatureUtils do
         expect(described_class.is_valid(code)).to be true
       end
     end
+  end
+
+  describe 'includeLegacy' do
+    it 'is the same as include_retired' do
+      expect(described_class.list(includeLegacy: true)).to eq(described_class.list(include_retired: true))
+      expect(described_class.list(includeLegacy: true)).to include('2076')
+      expect(described_class.list).not_to include('2076')
+    end
+  end
+
+  it 'ignores options that are not a Hash' do
+    expect(described_class.list(nil).length).to eq(described_class.list.length)
   end
 end

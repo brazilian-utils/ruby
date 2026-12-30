@@ -9,10 +9,10 @@ module BrazilianUtils
   # effort across Mercosul countries.
   module LicensePlateUtils
     # Pattern for old format license plates (LLLNNNN)
-    OLD_FORMAT_PATTERN = /^[A-Za-z]{3}[0-9]{4}$/.freeze
+    OLD_FORMAT_PATTERN = /\A[A-Za-z]{3}[0-9]{4}\Z/.freeze
     
     # Pattern for Mercosul format license plates (LLLNLNN)
-    MERCOSUL_PATTERN = /^[A-Z]{3}\d[A-Z]\d{2}$/.freeze
+    MERCOSUL_PATTERN = /\A[A-Z]{3}\d[A-Z]\d{2}\Z/.freeze
 
     # Converts an old pattern license plate (LLLNNNN) to Mercosul format (LLLNLNN).
     #
@@ -101,6 +101,7 @@ module BrazilianUtils
     # @param license_plate [String] The license plate number to be validated
     # @param type [Symbol, String, nil] :old_format, :mercosul, "old_format", or "mercosul".
     #   If not specified, checks for either format.
+    #   A Hash with `format:` ("LLLNNNN" or "LLLNLNN") is also accepted.
     #
     # @return [Boolean] True if the plate number is valid, false otherwise
     #
@@ -129,13 +130,19 @@ module BrazilianUtils
       return false unless license_plate.is_a?(String)
 
       clean = remove_symbols(license_plate)
+      # Dots and slashes are read only between the letters and the rest.
+      clean = clean.sub(%r{\A([A-Za-z]{3})[./]+}, '\1')
 
+      if type.is_a?(Hash)
+        format = type[:format] || type['format']
+        type = format if %w[LLLNNNN LLLNLNN].include?(format)
+      end
       type_str = type.to_s if type
 
       case type_str
-      when 'old_format'
+      when 'old_format', 'LLLNNNN'
         valid_old_format?(clean)
-      when 'mercosul'
+      when 'mercosul', 'LLLNLNN'
         valid_mercosul?(clean)
       else
         valid_old_format?(clean) || valid_mercosul?(clean)
