@@ -133,7 +133,10 @@ module BrazilianUtils
       # Dots and slashes are read only between the letters and the rest.
       clean = clean.sub(%r{\A([A-Za-z]{3})[./]+}, '\1')
 
-      type = type[:format] || type['format'] if type.is_a?(Hash)
+      if type.is_a?(Hash)
+        format = type[:format] || type['format']
+        type = format if %w[LLLNNNN LLLNLNN].include?(format)
+      end
       type_str = type.to_s if type
 
       case type_str
