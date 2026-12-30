@@ -38,7 +38,7 @@ puts "-" * 80
 invalid_renavams = [
   '12345678901',      # Wrong checksum
   '1234567890a',      # Contains letter
-  '12345678 901',     # Contains space
+  '12345678 901',     # Wrong check digit
   '12345678',         # Too short
   '123456789012',     # Too long
   '00000000000',      # All zeros
@@ -487,7 +487,7 @@ puts "  When working with RENAVAM:"
 puts
 puts "  1. Always validate before storing in database"
 puts "  2. Store as string to preserve leading zeros"
-puts "  3. Do not accept formatted input (no separators)"
+puts "  3. Separators are accepted: space, dot, hyphen and slash"
 puts "  4. Reject all-same-digit patterns"
 puts "  5. Verify checksum to ensure data integrity"
 puts "  6. Consider adding validation at form input"

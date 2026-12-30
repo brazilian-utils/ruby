@@ -56,16 +56,18 @@ describe BrazilianUtils::CPFUtils do
       expect(BrazilianUtils::CPFUtils.format_cpf('55550207753')).to eq('555.502.077-53')
     end
 
-    it 'returns nil for invalid CPF' do
-      expect(BrazilianUtils::CPFUtils.format_cpf('12345678901')).to be_nil
+    it 'formats a CPF with wrong check digits' do
+      expect(BrazilianUtils::CPFUtils.format_cpf('12345678901')).to eq('123.456.789-01')
     end
 
-    it 'returns nil for CPF with wrong length' do
-      expect(BrazilianUtils::CPFUtils.format_cpf('123456789')).to be_nil
+    it 'formats an incomplete CPF as far as the digits go' do
+      expect(BrazilianUtils::CPFUtils.format_cpf('123456789')).to eq('123.456.789')
+      expect(BrazilianUtils::CPFUtils.format_cpf('')).to eq('')
+      expect(BrazilianUtils::CPFUtils.format_cpf(nil)).to eq('')
     end
 
-    it 'returns nil for CPF with all same digits' do
-      expect(BrazilianUtils::CPFUtils.format_cpf('00000000000')).to be_nil
+    it 'formats a CPF with all same digits' do
+      expect(BrazilianUtils::CPFUtils.format_cpf('00000000000')).to eq('000.000.000-00')
     end
   end
 
@@ -138,8 +140,11 @@ describe BrazilianUtils::CPFUtils do
       expect(BrazilianUtils::CPFUtils.valid?(82178537464)).to be false
     end
 
-    it 'rejects CPF with symbols (must be numbers only)' do
-      expect(BrazilianUtils::CPFUtils.valid?('821.785.374-64')).to be false
+    it 'accepts CPF with separators between the groups only' do
+      expect(BrazilianUtils::CPFUtils.valid?('821.785.374-64')).to be true
+      expect(BrazilianUtils::CPFUtils.valid?(' 821 785 374/64 ')).to be true
+      expect(BrazilianUtils::CPFUtils.valid?('821785374-6-4')).to be false
+      expect(BrazilianUtils::CPFUtils.valid?('CPF 821.785.374-64')).to be false
     end
 
     %w[

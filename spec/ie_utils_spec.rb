@@ -7,23 +7,23 @@ RSpec.describe BrazilianUtils::IEUtils do
     end
 
     it 'accepts an 8-digit RJ registration' do
-      expect(described_class.is_valid('12345678', 'RJ')).to be true
+      expect(described_class.is_valid('12345674', 'RJ')).to be true
     end
 
     it 'accepts an SP produtor rural registration (P + 12 digits)' do
-      expect(described_class.is_valid('P123456789012', 'SP')).to be true
+      expect(described_class.is_valid('P011004243002', 'SP')).to be true
     end
 
     it 'accepts an 11-digit MT registration' do
-      expect(described_class.is_valid('12345678901', 'MT')).to be true
+      expect(described_class.is_valid('12345678900', 'MT')).to be true
     end
 
     it 'accepts one of BA\'s two valid lengths (9 digits)' do
-      expect(described_class.is_valid('123456789', 'BA')).to be true
+      expect(described_class.is_valid('123456748', 'BA')).to be true
     end
 
     it 'is case-insensitive on the UF' do
-      expect(described_class.is_valid('12345678', 'rj')).to be true
+      expect(described_class.is_valid('12345674', 'rj')).to be true
     end
 
     it 'accepts a masked value' do
@@ -42,14 +42,15 @@ RSpec.describe BrazilianUtils::IEUtils do
       expect(described_class.is_valid('', 'SP')).to be false
     end
 
-    it 'rejects non-digit characters other than the SP producer-rural prefix' do
-      expect(described_class.is_valid('12345678a', 'RJ')).to be false
+    it 'rejects a wrong check digit' do
+      expect(described_class.is_valid('12345678', 'RJ')).to be false
+      expect(described_class.is_valid('110.042.490.115', 'SP')).to be false
     end
   end
 
   describe '.valid?' do
     it 'is an alias for is_valid' do
-      expect(described_class.valid?('12345678', 'RJ')).to be true
+      expect(described_class.valid?('12345674', 'RJ')).to be true
     end
   end
 
@@ -68,8 +69,10 @@ RSpec.describe BrazilianUtils::IEUtils do
   end
 
   describe 'the positional form' do
-    it 'still only checks the length' do
-      expect(described_class.is_valid('110.042.490.115', 'SP')).to be true
+    it 'gives the same answer as the Hash one' do
+      ['110.042.490.114', '110.042.490.115', 'P011004243002', '123', '', nil, 110_042_490_114].each do |value|
+        expect(described_class.is_valid(value, 'SP')).to eq(described_class.is_valid(value: value, stateCode: 'SP'))
+      end
     end
   end
 end

@@ -132,7 +132,7 @@ valid_ids.each do |voter_id|
   puts "  #{voter_id} → #{formatted}"
 end
 
-puts "\nFormatting invalid voter IDs returns nil:"
+puts "\nThe mask does not validate:"
 invalid_ids = ['123', '690847092829']
 invalid_ids.each do |voter_id|
   formatted = format_voter_id(voter_id)
@@ -143,8 +143,8 @@ end
 # 690847092828 → 6908 4709 28 28
 # 163204010922 → 1632 0401 09 22
 # 000000000191 → 0000 0000 01 91
-# 123 → nil
-# 690847092829 → nil
+# 123 → "123"
+# 690847092829 → "6908 4709 28 29"
 
 # ============================================================================
 # SECTION 7: Format Alias Method
@@ -473,7 +473,7 @@ puts "\nTesting edge cases:"
 test_cases = [
   ['000000000191', 'Valid voter ID with zeros'],
   ['548044090191', 'Voter ID with VD = 0 (rest = 10)'],
-  ['1234567890101', '13-digit voter ID (SP/MG edge case)']
+  ['1234567890101', '13 digits (rejected, even for SP and MG)']
 ]
 
 test_cases.each do |voter_id, description|

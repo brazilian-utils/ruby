@@ -1,21 +1,12 @@
+require_relative 'internal'
+
 module BrazilianUtils
   # Utilities for the CNS (Cartão Nacional de Saúde) number: 15 digits,
   # definitive (starts with 1 or 2) or provisional (starts with 7, 8 or 9).
   module CNSUtils
-    # @private
-    def self.apply_mask(digits, group_sizes, separators)
-      chunks = []
-      idx = 0
-      group_sizes.each do |size|
-        break if idx >= digits.length
-
-        chunks << digits[idx, size]
-        idx += size
-      end
-      chunks.each_with_index.map { |c, i| i.zero? ? c : "#{separators[i - 1]}#{c}" }.join
-    end
-
-    private_class_method :apply_mask
+    PATTERN = '000 0000 0000 0000'
+    FORMAT = Internal.layout(3, 4, 4, 4)
+    private_constant :PATTERN, :FORMAT
 
     # @private
     def self.weighted_sum(digits, weights)
@@ -60,13 +51,9 @@ module BrazilianUtils
     #   3-4-4-4 groups split by whitespace, `.`, `-` or `/`.
     # @return [Boolean]
     def self.is_valid(value)
-      return false unless value.is_a?(String) || value.is_a?(Integer)
+      return false unless Internal.code?(value) && FORMAT.match?(Internal.trim(value))
 
-      raw = value.to_s.strip
-      return false unless raw.match?(%r{\A[\d\s.\-/]+\z})
-
-      digits = raw.gsub(%r{[\s.\-/]}, '')
-      return false unless digits.match?(/\A\d{15}\z/)
+      digits = Internal.digits(value)
 
       case digits[0]
       when '1', '2'
@@ -88,11 +75,7 @@ module BrazilianUtils
     # @param options [Hash] `:pad` left-pads with zeros to 15 digits first.
     # @return [String]
     def self.format(value, options = {})
-      digits = value.to_s.gsub(/\D/, '')
-      digits = digits.rjust(15, '0') if options[:pad] || options['pad']
-      return '' if digits.empty?
-
-      apply_mask(digits, [3, 4, 4, 4], [' ', ' ', ' '])
+      Internal.mask(Internal.digits(value), PATTERN, Internal.option(options, :pad))
     end
 
     # Removes CNS formatting and keeps only digits, capped to 15 digits.
@@ -100,9 +83,7 @@ module BrazilianUtils
     # @param value [String, Integer]
     # @return [String]
     def self.parse(value)
-      return '' unless value.is_a?(String) || value.is_a?(Integer)
-
-      value.to_s.gsub(/\D/, '')[0, 15]
+      Internal.digits(value)[0, 15]
     end
   end
 end

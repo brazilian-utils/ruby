@@ -52,16 +52,17 @@ describe BrazilianUtils::CNPJUtils do
       expect(BrazilianUtils::CNPJUtils.format_cnpj('03560714000142')).to eq('03.560.714/0001-42')
     end
 
-    it 'returns nil for invalid CNPJ' do
-      expect(BrazilianUtils::CNPJUtils.format_cnpj('98765432100100')).to be_nil
+    it 'formats a CNPJ with wrong check digits' do
+      expect(BrazilianUtils::CNPJUtils.format_cnpj('98765432100100')).to eq('98.765.432/1001-00')
     end
 
-    it 'returns nil for CNPJ with wrong length' do
-      expect(BrazilianUtils::CNPJUtils.format_cnpj('123456789012')).to be_nil
+    it 'formats an incomplete CNPJ as far as the digits go' do
+      expect(BrazilianUtils::CNPJUtils.format_cnpj('123456789012')).to eq('12.345.678/9012')
+      expect(BrazilianUtils::CNPJUtils.format_cnpj('')).to eq('')
     end
 
-    it 'returns nil for CNPJ with all same digits' do
-      expect(BrazilianUtils::CNPJUtils.format_cnpj('00000000000000')).to be_nil
+    it 'formats a CNPJ with all same digits' do
+      expect(BrazilianUtils::CNPJUtils.format_cnpj('00000000000000')).to eq('00.000.000/0000-00')
     end
   end
 
@@ -362,6 +363,16 @@ describe BrazilianUtils::CNPJUtils do
     it 'format to an empty string with options, and have no info' do
       [nil, 1.5, -1, '', '---'].each { |value| expect(described_class.format_cnpj(value, pad: true)).to eq('') }
       expect(described_class.get_info(12_345_678_000_195)).to be_nil
+    end
+  end
+
+  describe 'a masked CNPJ' do
+    it 'is valid with separators between the groups only' do
+      expect(described_class.valid?('03.560.714/0001-42')).to be true
+      expect(described_class.valid?(' 03 560 714 0001 42 ')).to be true
+      expect(described_class.valid?('0.3560714000142')).to be false
+      expect(described_class.valid?('12.abc.345/01de-35', version: 2)).to be true
+      expect(described_class.valid?('00.000.000/0000-00', version: 2)).to be false
     end
   end
 end

@@ -69,35 +69,35 @@ RSpec.describe BrazilianUtils::PISUtils do
       end
     end
 
-    context 'when formatting fails' do
-      it 'returns nil for invalid PIS' do
+    context 'when the value is not a whole valid PIS' do
+      it 'formats a PIS with a wrong check digit' do
         # Same base as the valid '12038619494' fixture, off by one digit
         # (matches brutils/python's own known-invalid checksum example).
-        expect(described_class.format_pis('12038619493')).to be_nil
+        expect(described_class.format_pis('12038619493')).to eq('120.38619.49-3')
       end
 
-      it 'returns nil for too short PIS' do
-        expect(described_class.format_pis('123456789')).to be_nil
+      it 'formats a short PIS as far as the digits go' do
+        expect(described_class.format_pis('123456789')).to eq('123.45678.9')
       end
 
-      it 'returns nil for too long PIS' do
-        expect(described_class.format_pis('123456789012')).to be_nil
+      it 'drops the digits past the mask' do
+        expect(described_class.format_pis('123456789012')).to eq('123.45678.90-1')
       end
 
-      it 'returns nil for PIS with letters' do
-        expect(described_class.format_pis('1234567890A')).to be_nil
+      it 'ignores letters' do
+        expect(described_class.format_pis('1234567890A')).to eq('123.45678.90')
       end
 
-      it 'returns nil for empty string' do
-        expect(described_class.format_pis('')).to be_nil
+      it 'returns an empty string for empty string' do
+        expect(described_class.format_pis('')).to eq('')
       end
 
-      it 'returns nil for nil input' do
-        expect(described_class.format_pis(nil)).to be_nil
+      it 'returns an empty string for nil input' do
+        expect(described_class.format_pis(nil)).to eq('')
       end
 
-      it 'returns nil for PIS with symbols (should remove first)' do
-        expect(described_class.format_pis('123.45678.90-9')).to be_nil
+      it 'formats a PIS that already has symbols' do
+        expect(described_class.format_pis('123.45678.90-9')).to eq('123.45678.90-9')
       end
     end
 
@@ -329,8 +329,8 @@ RSpec.describe BrazilianUtils::PISUtils do
       # Validate (should be false)
       expect(described_class.is_valid(clean)).to be false
       
-      # Format should return nil
-      expect(described_class.format_pis(clean)).to be_nil
+      # Format does not verify it
+      expect(described_class.format_pis(clean)).to eq(invalid_formatted)
     end
   end
 

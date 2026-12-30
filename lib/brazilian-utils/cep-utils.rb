@@ -4,6 +4,7 @@ require 'timeout'
 require 'uri'
 require_relative 'state-utils'
 require_relative 'text-utils'
+require_relative 'internal'
 
 module BrazilianUtils
   # Custom exceptions for CEP operations
@@ -136,52 +137,43 @@ module BrazilianUtils
       dirty.to_s.delete('.-')
     end
 
-    # Formats a Brazilian CEP (Postal Code) into a standard format.
+    # Formats a CEP (Postal Code) as `00000-000`. The mask is applied as far as
+    # the digits go: use {valid?} to check the value.
     #
-    # This function takes a CEP (Postal Code) as input and, if it is a valid
-    # 8-digit CEP, formats it into the standard "12345-678" format.
-    #
-    # @param cep [String] The input CEP (Postal Code) to be formatted.
-    # @param options [Hash] With `pad:` (Boolean) the value is masked as far as
-    #   it goes, without being validated; `pad: true` left-pads it with zeros
-    #   to the full length.
-    # @return [String, nil] The formatted CEP in the "12345-678" format if it's valid,
-    #   nil if it's not valid.
+    # @param cep [String, Integer] A CEP, with or without formatting.
+    # @param options [Hash] `:pad` left-pads the digits with zeros to the full
+    #   length first.
+    # @return [String] An empty string when there is no digit to format.
     #
     # @example
-    #   format_cep("12345678")  #=> "12345-678"
-    #   format_cep("12345")     #=> nil
+    #   format_cep("12345678")          #=> "12345-678"
+    #   format_cep("123456")            #=> "12345-6"
+    #   format_cep(1001000, pad: true)  #=> "01001-000"
     def self.format_cep(cep, options = {})
-      return format_with_options(cep, options) if options.is_a?(Hash) && !options.empty?
-
-      return nil unless valid?(cep)
-
-      "#{cep[0..4]}-#{cep[5..7]}"
+      Internal.mask(Internal.digits(cep), PATTERN, Internal.option(options, :pad))
     end
 
     # OPERATIONS
     ############
 
-    # Checks if a CEP (Postal Code) is valid.
+    # Checks if a CEP (Postal Code) is valid: exactly 8 digits, with or without
+    # separators.
     #
-    # To be considered valid, the input must be a string containing exactly 8
-    # digits.
     # This function does not verify if the CEP is a real postal code; it only
-    # validates the format of the string.
+    # validates the format of the value.
     #
-    # @param cep [String] The string containing the CEP to be checked.
+    # @param cep [String, Integer] The CEP to be checked.
     # @return [Boolean] true if the CEP is valid (8 digits), false otherwise.
     #
     # @example
-    #   valid?("12345678")  #=> true
-    #   valid?("12345")     #=> false
-    #   valid?("abcdefgh")  #=> false
+    #   valid?("12345678")   #=> true
+    #   valid?("12345-678")  #=> true
+    #   valid?("12345")      #=> false
+    #   valid?("abcdefgh")   #=> false
     #
     # @see https://en.wikipedia.org/wiki/Código_de_Endereçamento_Postal
     def self.valid?(cep)
-      return false unless cep.is_a?(String)
-
-      cep.length == 8 && cep.match?(/^\d{8}$/)
+      Internal.code?(cep) && Internal.strip_separators(cep).match?(/\A\d{8}\z/)
     end
 
     # Generates a random 8-digit CEP (Postal Code) number as a string.
@@ -203,9 +195,7 @@ module BrazilianUtils
     #   parse("01001-000")      #=> "01001000"
     #   parse("01001000123")    #=> "01001000"
     def self.parse(value)
-      return '' unless value.is_a?(String) || value.is_a?(Integer)
-
-      value.to_s.gsub(/\D/, '')[0, 8]
+      Internal.digits(value)[0, 8]
     end
 
     # API OPERATIONS
@@ -241,8 +231,8 @@ module BrazilianUtils
     def self.get_address_from_cep(cep, raise_exceptions: false)
       base_api_url = 'https://viacep.com.br/ws/%s/json/'
 
-      clean_cep = remove_symbols(cep)
-      cep_is_valid = valid?(clean_cep)
+      clean_cep = parse(cep)
+      cep_is_valid = valid?(cep)
 
       unless cep_is_valid
         raise InvalidCEP, "CEP '#{cep}' is invalid." if raise_exceptions
@@ -415,41 +405,6 @@ module BrazilianUtils
       str.to_s.gsub(' ', '%20')
     end
 
-    # Masks a value following the format options: progressive mask and
-    # optional zero padding.
-    #
-    # @private
-    def self.format_with_options(value, options)
-      return '' unless value.is_a?(String) || (value.is_a?(Integer) && value.between?(0, 9_007_199_254_740_991))
-
-      digits = value.to_s.gsub(/\D/, '')
-      return '' if digits.empty?
-
-      digits = digits.rjust(PATTERN.count('0'), '0') if option(options, :pad)
-      apply_pattern(digits, PATTERN)
-    end
-
-    # @private
-    def self.apply_pattern(digits, pattern)
-      result = +''
-      position = 0
-      pattern.each_char do |char|
-        break if position >= digits.length
-
-        slot = '0*'.include?(char)
-        result << (char == '0' ? digits[position] : char)
-        position += 1 if slot
-      end
-      result
-    end
-
-    # @private
-    def self.option(options, name)
-      options.key?(name) ? options[name] : options[name.to_s]
-    end
-
-    private_class_method :format_with_options, :apply_pattern, :option
-
     # Returns the state a CEP belongs to, from the ranges the Correios
     # publish. It makes no request and does not check that the CEP exists.
     #
@@ -539,18 +494,18 @@ module BrazilianUtils
     def self.get_info_by_address(params)
       raise ArgumentError, 'UF, city and street are required' unless params.is_a?(Hash)
 
-      federal_unit = option(params, :federalUnit)
+      federal_unit = Internal.option(params, :federalUnit)
       uf = federal_unit.is_a?(String) ? federal_unit.strip.upcase : ''
       raise ArgumentError, "Invalid UF: #{federal_unit}" unless UF.valid?(uf)
 
-      city, street = %i[city street].map { |name| address_part(option(params, name)) }
+      city, street = %i[city street].map { |name| address_part(Internal.option(params, name)) }
       raise ArgumentError, 'City and street are required, with at least 3 characters each' unless city && street
 
       response = fetch("https://viacep.com.br/ws/#{uf}/#{city}/#{street}/json/")
       raise CEPServiceError, "ViaCEP request failed with status #{response.code}" unless response.is_a?(Net::HTTPSuccess)
 
       data = JSON.parse(response.body.dup.force_encoding('UTF-8'), symbolize_names: true)
-      raise CEPNotFound, "#{uf} - #{option(params, :city)} - #{option(params, :street)}" unless data.is_a?(Array) && data.any?
+      raise CEPNotFound, "#{uf} - #{Internal.option(params, :city)} - #{Internal.option(params, :street)}" unless data.is_a?(Array) && data.any?
 
       data
     end
@@ -565,7 +520,7 @@ module BrazilianUtils
     end
 
     def self.lookup_providers(options)
-      providers = options.is_a?(Hash) ? option(options, :providers) : nil
+      providers = options.is_a?(Hash) ? Internal.option(options, :providers) : nil
       return DEFAULT_PROVIDERS if providers.nil?
 
       known = Array(providers).map(&:to_s).uniq & PROVIDERS.keys
@@ -578,7 +533,7 @@ module BrazilianUtils
     def self.lookup_timeout(options)
       return nil unless options.is_a?(Hash)
 
-      limit = %i[timeout_ms timeoutMs].map { |name| option(options, name) }.compact.first
+      limit = %i[timeout_ms timeoutMs].map { |name| Internal.option(options, name) }.compact.first
       return nil if limit.nil?
       raise InvalidCEP, 'The time limit must be a positive number.' unless limit.is_a?(Numeric) && limit.positive? && limit.to_f.finite?
 

@@ -58,12 +58,7 @@ puts "-" * 80
 known_valid = ['12345678909', '98765432100', '01234567890']
 
 known_valid.each do |pis|
-  formatted = format_pis(pis)
-  if formatted
-    puts "  #{pis.ljust(15)} → #{formatted}"
-  else
-    puts "  #{pis.ljust(15)} → Cannot format (invalid)"
-  end
+  puts "  #{pis.ljust(15)} → #{format_pis(pis)}"
 end
 
 # ============================================================================
@@ -77,9 +72,9 @@ puts "  Generated: #{test_pis}"
 puts "  format(#{test_pis}) → #{format(test_pis)}"
 
 # ============================================================================
-# Section 6: Formatting Invalid PIS (Returns nil)
+# Section 6: Formatting Invalid PIS (The mask does not validate)
 # ============================================================================
-puts "\n6. Formatting Invalid PIS (Returns nil)"
+puts "\n6. Formatting Invalid PIS (The mask does not validate)"
 puts "-" * 80
 
 invalid_pis = [
@@ -231,7 +226,7 @@ if is_valid(clean)
   puts "  3. Formatted: #{formatted}"
 else
   puts "  2. Validation: ✗ INVALID (wrong checksum)"
-  puts "  3. Cannot format invalid PIS"
+  puts "  3. Ask for the number again"
 end
 
 # ============================================================================
