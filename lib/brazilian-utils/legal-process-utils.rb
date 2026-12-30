@@ -101,7 +101,7 @@ module BrazilianUtils
       return format_with_options(legal_process_id, options) if options.is_a?(Hash) && !options.empty?
 
       return nil unless legal_process_id.is_a?(String)
-      return nil unless legal_process_id =~ /^\d{20}$/
+      return nil unless legal_process_id =~ /\A\d{20}\Z/
 
       # Extract fields: NNNNNNN DD AAAA J TR OOOO
       nnnnnnn = legal_process_id[0, 7]
@@ -144,7 +144,7 @@ module BrazilianUtils
       return true if get_info(legal_process_id)
 
       clean_id = remove_symbols(legal_process_id)
-      return false unless clean_id =~ /^\d{20}$/
+      return false unless clean_id =~ /\A\d{20}\Z/
 
       # Extract fields
       nnnnnnn = clean_id[0, 7]
@@ -368,7 +368,7 @@ module BrazilianUtils
         sequentialNumber: sequential,
         checkDigits: check_digits,
         year: year.to_i,
-        segment: SEGMENTS[segment],
+        segment: SEGMENTS[segment].dup,
         segmentCode: segment,
         tribunalCode: tribunal,
         originUnit: origin

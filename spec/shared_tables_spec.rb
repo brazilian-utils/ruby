@@ -27,6 +27,7 @@ RSpec.describe 'the tables of the gem' do
     'CSTIBSCBSUtils.get' => -> { BrazilianUtils::CSTIBSCBSUtils.get('000') },
     'LegalNatureUtils.get' => -> { BrazilianUtils::LegalNatureUtils.get('3042') },
     'LegalNatureUtils.list' => -> { BrazilianUtils::LegalNatureUtils.list(include_retired: true) },
+    'LegalProcessUtils.get_info' => -> { BrazilianUtils::LegalProcessUtils.get_info('0002080-25.2012.5.15.0049') },
     'MunicipalityUtils.get_by_code' => -> { BrazilianUtils::MunicipalityUtils.get_by_code('3550308') },
     'NBSUtils.get' => -> { BrazilianUtils::NBSUtils.get('101011100') },
     'ServiceItemUtils.get' => -> { BrazilianUtils::ServiceItemUtils.get('0102') },
