@@ -584,4 +584,55 @@ RSpec.describe BrazilianUtils::PhoneUtils do
       expect(formatted).to match(/^\(\d{2}\) \d{4,5}-\d{4}$/)
     end
   end
+
+  describe 'the auto and nanp masks' do
+    it 'suit the number' do
+      expect(described_class.format_phone('11994029275', mask: :auto)).to eq('(11) 99402-9275')
+      expect(described_class.format_phone('+5511994029275', mask: :auto)).to eq('+55 11 99402-9275')
+      expect(described_class.format_phone('994029275', mask: :auto)).to eq('99402-9275')
+      expect(described_class.format_phone('08001234567', mask: :auto)).to eq('0800 123 4567')
+      expect(described_class.format_phone('119', mask: :nanp)).to eq('(11) 9')
+    end
+  end
+
+  describe 'obfuscate' do
+    it 'hides the subscriber number but its last 2 digits' do
+      expect(described_class.format_phone('11994029275', mask: :auto, obfuscate: true)).to eq('(11) *****-**75')
+      expect(described_class.format_phone('11994029275', mask: :e164, obfuscate: true)).to eq('+5511*******75')
+      expect(described_class.format_phone('994029275', obfuscate: true)).to eq('*****-**75')
+    end
+  end
+
+  describe '.is_valid with accept' do
+    it 'only accepts the types listed' do
+      expect(described_class.is_valid('0800 123 4567', accept: %w[service])).to be true
+      expect(described_class.is_valid('11994029275', accept: [:mobile])).to be true
+      expect(described_class.is_valid('11994029275', accept: %w[landline])).to be false
+      expect(described_class.is_valid('11994029275', accept: [])).to be false
+    end
+  end
+
+  describe 'service numbers' do
+    it 'may have a country code' do
+      expect(described_class.is_valid_service('+55 0800 123 4567')).to be true
+      expect(described_class.is_valid_service('112')).to be true
+    end
+
+    it 'can be generated' do
+      50.times { expect(described_class.is_valid_service(described_class.generate(:service))).to be true }
+    end
+  end
+
+  describe '.generate' do
+    it 'uses a DDD in use' do
+      50.times do
+        ddd = described_class.generate(:mobile)[0, 2]
+        expect(BrazilianUtils::AreaCodeUtils.get_info(ddd)).not_to be_nil
+      end
+    end
+  end
+
+  it 'ignores options that are not a Hash' do
+    expect(described_class.format_phone('994029275', nil)).to eq('99402-9275')
+  end
 end

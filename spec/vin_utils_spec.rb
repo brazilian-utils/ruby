@@ -40,4 +40,12 @@ RSpec.describe BrazilianUtils::VINUtils do
       expect(described_class.method(:valid?)).to eq(described_class.method(:is_valid))
     end
   end
+
+  describe 'checkDigit: false' do
+    it 'does not check the digit' do
+      expect(described_class.is_valid('9BWZZZ377VT004251')).to be false
+      expect(described_class.is_valid('9BWZZZ377VT004251', checkDigit: false)).to be true
+      expect(described_class.is_valid('9BWZZZ377VT00425I', checkDigit: false)).to be false
+    end
+  end
 end

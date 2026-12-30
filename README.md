@@ -266,6 +266,7 @@ require 'brazilian-utils/phone-utils'
 BrazilianUtils::PhoneUtils.is_valid('11987654321')  # => true
 BrazilianUtils::PhoneUtils.format('987654321')  # => "98765-4321"
 BrazilianUtils::PhoneUtils.format('11987654321', mask: :ddd)  # => "(11) 98765-4321"
+BrazilianUtils::PhoneUtils.format('11987654321', mask: :auto, obfuscate: true)  # => "(11) *****-**21"
 
 # Título de Eleitor
 require 'brazilian-utils/voter-id-utils'
@@ -630,6 +631,7 @@ require 'brazilian-utils/phone-utils'
 BrazilianUtils::PhoneUtils.is_valid('11987654321')  # => true
 BrazilianUtils::PhoneUtils.format('987654321')  # => "98765-4321"
 BrazilianUtils::PhoneUtils.format('11987654321', mask: :ddd)  # => "(11) 98765-4321"
+BrazilianUtils::PhoneUtils.format('11987654321', mask: :auto, obfuscate: true)  # => "(11) *****-**21"
 
 # Voter ID
 require 'brazilian-utils/voter-id-utils'

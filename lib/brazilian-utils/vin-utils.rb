@@ -19,8 +19,11 @@ module BrazilianUtils
     # Validates a VIN structurally.
     #
     # @param value [String] Case-insensitive.
+    # @param options [Hash] `:checkDigit` (Boolean, default true) set to false
+    #   only checks the length and the letters, for a VIN that does not follow
+    #   the check digit rule, as the Brazilian ones may not.
     # @return [Boolean]
-    def self.is_valid(value)
+    def self.is_valid(value, options = {})
       return false unless value.is_a?(String)
 
       vin = value.strip.upcase
@@ -28,6 +31,7 @@ module BrazilianUtils
       return false unless vin.match?(/\A[A-Z0-9]{17}\z/)
       return false if EXCLUDED_LETTERS.any? { |l| vin.include?(l) }
       return false if vin.chars.uniq.length == 1
+      return true if options.is_a?(Hash) && (options[:checkDigit] == false || options['checkDigit'] == false)
 
       values = vin.chars.map { |c| c.match?(/\d/) ? c.to_i : TRANSLITERATION[c] }
       return false if values.include?(nil)
