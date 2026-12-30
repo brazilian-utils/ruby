@@ -3,7 +3,7 @@ require 'json'
 module BrazilianUtils
   # Utilities for the ISBN-13 (International Standard Book Number). The
   # hyphenation follows the ranges the International ISBN Agency publishes
-  # (RangeMessage of 27 September 2026).
+  # (RangeMessage of 28 December 2026).
   module ISBNUtils
     DATA_FILE = File.join(File.dirname(__FILE__), 'data', 'isbn_ranges.json')
 
