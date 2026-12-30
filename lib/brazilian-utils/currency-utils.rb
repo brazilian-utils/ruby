@@ -130,8 +130,9 @@ module BrazilianUtils
       formatted = sprintf("%.#{precision}f", amount)
       sign = ''
       if formatted.start_with?('-')
-        sign = '-'
         formatted = formatted[1..-1]
+        # A negative amount that rounds to zero has no sign.
+        sign = '-' if formatted.match?(/[1-9]/)
       end
 
       integer_str, decimal_str = formatted.split('.')
